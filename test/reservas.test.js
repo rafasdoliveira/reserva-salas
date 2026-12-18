@@ -158,3 +158,15 @@ test('CA-5 (SPEC-002): reserva que começa 1 ms depois de agora ainda pode ser c
   const r = cancelarReserva(daAnaComecando(AGORA.getTime() + 1), '1', { responsavel: 'prof.ana' }, AGORA);
   assert.equal(r.status, 200);
 });
+
+test('CA-1 (SPEC-002): a dona cancela uma reserva ativa que começa às 14h (agora 08h) e recebe 200 com uma cópia cancelada', () => {
+  const existentes = daAna();
+  const antes = structuredClone(existentes);
+  const r = cancelarReserva(existentes, '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 200);
+  assert.equal(r.reserva.situacao, 'cancelada');
+  assert.equal(r.reserva.id, 1);
+  assert.equal(r.reserva.responsavel, 'prof.ana');
+  assert.notEqual(r.reserva, existentes[0]); // é uma cópia
+  assert.deepEqual(existentes, antes); // função pura: o array não mudou
+});

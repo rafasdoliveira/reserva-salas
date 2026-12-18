@@ -91,5 +91,6 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
     };
   }
 
-  return { status: 200 };
+  // CA-1 (SPEC-002): função pura; devolve uma cópia e o app.js troca na lista (a reserva fica no histórico).
+  return { status: 200, reserva: { ...reserva, situacao: 'cancelada' } };
 }
