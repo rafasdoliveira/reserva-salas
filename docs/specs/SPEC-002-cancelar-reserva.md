@@ -28,9 +28,12 @@ Ordem das verificações: 400 (sem responsavel) → 404 (id) → 403 (outra pess
 - **CA-6** · Dado uma reserva já cancelada, quando a dona pede o cancelamento de novo, então recebe 409 com uma mensagem que contém "cancelada".
 - **CA-7** · Dado um pedido sem `responsavel` (ausente, vazio, só espaços ou que não é texto, como `123`), quando peço o cancelamento, então recebo 400
   com uma mensagem que contém "responsavel".
+- **CA-8** · Dado uma reserva ativa de prof.ana que ainda não começou, quando o pedido vem com `responsavel: "secretaria"`,
+  então recebe 200 com `situacao: "cancelada"`. A secretaria segue os mesmos 409 (já cancelada, já começou). Só o texto exato
+  `secretaria` vale (`Secretaria` recebe 403). *(Desafio médio da aula 4; decidido pelo agente, por delegação do aluno.)*
 
 ## Fora de escopo
-Cancelamento pela secretaria ou por outros papéis, login de verdade, desfazer cancelamento, motivo do cancelamento,
+Outros papéis além da secretaria, login de verdade, desfazer cancelamento, motivo do cancelamento,
 cancelamento em lote ou de série recorrente, notificação por e-mail, auditoria de quem cancelou e quando.
 
 ## Riscos e perguntas
