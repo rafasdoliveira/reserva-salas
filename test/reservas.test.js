@@ -259,3 +259,29 @@ test('CA-6: pessoas que não é inteiro maior que zero devolve 400', () => {
     assert.match(r.erro, /pessoas/);
   }
 });
+
+// Desafio médio da aula 4: CA-8 (secretaria cancela qualquer reserva, com os mesmos 409).
+test('CA-8 (SPEC-002): a secretaria cancela a reserva ativa de prof.ana que ainda não começou (200, cancelada)', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'secretaria' }, AGORA);
+  assert.equal(r.status, 200);
+  assert.equal(r.reserva.situacao, 'cancelada');
+  assert.equal(r.reserva.responsavel, 'prof.ana');
+});
+
+test('CA-8 (SPEC-002): a secretaria recebe 409 "cancelada" numa reserva já cancelada', () => {
+  const r = cancelarReserva([{ ...daAna()[0], situacao: 'cancelada' }], '1', { responsavel: 'secretaria' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /cancelada/);
+});
+
+test('CA-8 (SPEC-002): a secretaria recebe 409 "começou" numa reserva que começa exatamente agora', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T08:00:00-03:00'), '1', { responsavel: 'secretaria' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /começou/);
+});
+
+test('CA-8 (SPEC-002): a comparação é exata, Secretaria não é secretaria (403 citando prof.ana)', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'Secretaria' }, AGORA);
+  assert.equal(r.status, 403);
+  assert.match(r.erro, /prof\.ana/);
+});
