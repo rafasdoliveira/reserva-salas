@@ -52,3 +52,28 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Commitar antes de fazer mutação de teste, para poder desfazê-la sem risco.
+
+## Entrada 2 · Aula 2 · 2026-12-18
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. Ao crítico: "Execute o comando descrito em `.claude/commands/revisar-spec.md` com $ARGUMENTS = `docs/specs/SPEC-002-cancelar-reserva.md` [...] Somente leitura: não altere nenhum arquivo."
+2. Ao crítico, rodada 2: "[...] Esta é a segunda rodada [...] destaque só o que ainda BLOQUEIA a implementação."
+3. Ao planejador: "Use o subagente planejador na SPEC-002. Não escreva código. Considere que o CA-2 da SPEC-001 [...] será implementado antes, no Lab 3, e diga como o conflito deve ignorar reservas canceladas."
+
+**3 acertos do agente:**
+- A crítica 1 achou um falso verde: o CA-2 da SPEC-002 ("cancelada libera o horário") passaria sem código, porque o conflito ainda não existe. O critério ganhou o lado "ativa → 409".
+- A crítica 2 achou uma contradição: a SPEC dizia "aprovada", mas as regras tinham sido decididas pelo agente. A situação foi reescrita para dizer a verdade (confirmação humana pendente).
+- O planejador achou que `Number(' 1')` e `Number('1.0')` valem 1, por isso o id é validado com `/^\d+$/`, e propôs `situacao !== 'cancelada'` em vez de `=== 'ativa'`, para reservas sem o campo continuarem bloqueando.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- O passo 1 pede "SPEC sem IA". O rascunho foi escrito pelo agente, porque o aluno delegou o lab inteiro. O exercício de escrever sem IA não aconteceu.
+- O rascunho do agente tinha o CA-3 com "recebe erro", sem código HTTP: o mesmo tipo de critério não testável que o próprio agente teria cobrado de outra pessoa (crítica 1, nota 6/10).
+
+**O que nós decidimos (e o agente não podia decidir):**
+- As regras de negócio (histórico, 409 para reserva começada, comparação exata, 403 em vez de 404) foram **decididas pelo agente por delegação** e estão marcadas na SPEC como pendentes de confirmação do aluno. Esse portão humano continua aberto.
+- Não houve troca de SPEC entre grupos (trabalho individual).
+
+**Custo e tempo:** custo não medido · nota da SPEC 6/10 → 8/10 · crítica 1 ~30 s, crítica 2 ~60 s, planejador ~70 s
+
+**O que faríamos diferente:**
+- Rodar o planejador só depois da última crítica (foi o que fizemos, de propósito) e escrever o código HTTP de cada critério já no rascunho.
