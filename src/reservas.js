@@ -139,5 +139,13 @@ export function agendaDoDia(reservas, data) {
     const oQue = data ? `A data ${data} não é válida.` : 'Faltou a data.';
     return { status: 400, erro: `${oQue} Informe a data no formato AAAA-MM-DD, ex.: /agenda?data=2026-12-01.` };
   }
-  return { status: 200, agenda: [] };
+  // CA-1 (SPEC-003): todas as salas na ordem de SALAS (a de GET /salas), mesmo sem reserva ([]);
+  // ordem por início e, no empate, por id, para a lista sair igual toda vez.
+  const agenda = SALAS.map(({ id }) => ({
+    sala: id,
+    reservas: reservas
+      .filter((r) => r.sala === id)
+      .sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || a.id - b.id),
+  }));
+  return { status: 200, agenda };
 }

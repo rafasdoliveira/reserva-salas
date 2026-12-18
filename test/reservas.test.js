@@ -268,3 +268,22 @@ test('CA-3 (SPEC-003): agenda sem data, com 01/12/2026 ou com data que não exis
     assert.match(r.erro, /AAAA-MM-DD/);
   }
 });
+
+const reservaEm = (id, sala, inicio, fim, extra = {}) => ({ id, sala, inicio, fim, responsavel: 'prof.ana', situacao: 'ativa', ...extra });
+
+test('CA-1 (SPEC-003): agenda de 01/12 traz as 3 salas na ordem de GET /salas, reservas por início (empate por id) e sala vazia com []', () => {
+  // Dado: fora de ordem no array; lab-1 com empate às 14h (ids 4 e 2) e uma das 10h; auditório às 09h.
+  const lab1As14Id4 = reservaEm(4, 'lab-1', '2026-12-01T17:00:00.000Z', '2026-12-01T19:00:00.000Z');
+  const lab1As10 = reservaEm(1, 'lab-1', '2026-12-01T13:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const auditorioAs09 = reservaEm(3, 'auditorio', '2026-12-01T12:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const lab1As14Id2 = reservaEm(2, 'lab-1', '2026-12-01T17:00:00.000Z', '2026-12-01T18:00:00.000Z');
+  // Quando
+  const r = agendaDoDia([lab1As14Id4, lab1As10, auditorioAs09, lab1As14Id2], '2026-12-01');
+  // Então
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.agenda, [
+    { sala: 'lab-1', reservas: [lab1As10, lab1As14Id2, lab1As14Id4] },
+    { sala: 'lab-2', reservas: [] },
+    { sala: 'auditorio', reservas: [auditorioAs09] },
+  ]);
+});
