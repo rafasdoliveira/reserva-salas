@@ -2,7 +2,7 @@
 # Trabalho individual: os portões humanos são do aluno; quando ele os delegar ao agente, isso fica escrito no diário.
 # Inspirado no ciclo agêntico (ADLC) da Factory 2.0: cada etapa tem quem faz, o que entrega e o portão de saída.
 fluxo: mini-fabrica
-versao: 1.0.0
+versao: 1.1.0
 etapas:
   - id: intencao
     quem: pessoa
@@ -19,6 +19,7 @@ etapas:
   - id: construcao
     quem: agente construtor        # .claude/agents/construtor.md
     entrega: teste que falhou, código, npm test verde, commit numa branch
+    regra: antes de começar, provar que o hook de segredo está ativo na sessão (L-01); o vermelho vale só se for a asserção do critério (L-02)
     portao: npm test verde e hook de segredo sem bloqueio
 
   - id: revisao
