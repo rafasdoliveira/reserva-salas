@@ -30,7 +30,7 @@ Professores, no começo do semestre (cerca de 80 pedidos em duas semanas).
 2. A primeira ocorrência no passado: 400, como o CA-3 da SPEC-001; as outras não salvam a série.
 3. Conflito em só uma das semanas: tudo ou nada (CA-2), e a mensagem diz qual data conflita.
 4. Feriado ou recesso no meio da série: o sistema não conhece feriados; a série cria a reserva mesmo assim.
-5. Cada ocorrência respeita as regras da SPEC-001, inclusive o limite de 4 horas (CA-5, que entra pelo PR dos desafios da aula 1).
+5. Cada ocorrência respeita as regras da SPEC-001, inclusive o limite de 4 horas (CA-5, mesclado no PR #5).
 
 ## Fora de escopo
 **Este é o ponto da SPEC.** Não entra agora: cancelar a série inteira de uma vez (cada ocorrência se cancela pela SPEC-002),
