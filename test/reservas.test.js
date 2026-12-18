@@ -279,3 +279,9 @@ test('CA-8 (SPEC-002): a secretaria recebe 409 "começou" numa reserva que come�
   assert.equal(r.status, 409);
   assert.match(r.erro, /começou/);
 });
+
+test('CA-8 (SPEC-002): a comparação é exata, Secretaria não é secretaria (403 citando prof.ana)', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'Secretaria' }, AGORA);
+  assert.equal(r.status, 403);
+  assert.match(r.erro, /prof\.ana/);
+});

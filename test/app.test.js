@@ -98,3 +98,12 @@ test('CA-2: POST /reservas em horário ocupado devolve 409 pela API, citando a s
   assert.equal(segunda.status, 409);
   assert.match((await segunda.json()).erro, /lab-1 já está reservada/);
 });
+
+test('CA-8 (SPEC-002): HTTP, a secretaria cancela a reserva de prof.ana e GET /reservas mostra a reserva cancelada', async () => {
+  const id = await reservarLab2('15');
+  const resp = await enviar(`/reservas/${id}/cancelar`, { responsavel: 'secretaria' });
+  assert.equal(resp.status, 200);
+  assert.equal((await resp.json()).situacao, 'cancelada');
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.equal(lista.find((r) => r.id === id)?.situacao, 'cancelada');
+});
