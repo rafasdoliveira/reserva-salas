@@ -22,3 +22,9 @@ Bloqueado: possível segredo.
 - arquivo sensível no commit: .env
 Use variável de ambiente ou cofre; segredo nunca vai para o repositório.
 ```
+
+## Bug proposital barrado pelo CI (passo 6)
+Troca de `<` por `<=` no conflito. Localmente, `npm test` quebrou **só** "CA-2: horário encostado (16h às 18h) não é conflito",
+e o pre-commit recusou o commit ("Testes falhando: commit bloqueado."). Com `git commit --no-verify` e push, o check `testes`
+do PR #3 falhou (https://github.com/rafasdoliveira/reserva-salas/actions/runs/50372718759/job/155403548368) e o GitHub marcou o PR como `BLOCKED`: a proteção da `main` exige o check `testes`,
+inclusive para administradores. O bug foi desfeito com `git revert`, para o histórico guardar a prova.
