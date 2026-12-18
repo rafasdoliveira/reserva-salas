@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, cancelarReserva, listarReservas } from '../src/reservas.js';
+import { criarReserva, cancelarReserva, listarReservas, agendaDoDia } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -258,6 +258,52 @@ test('CA-6: pessoas que não é inteiro maior que zero devolve 400', () => {
     assert.equal(r.status, 400, `pessoas = ${JSON.stringify(pessoas)}`);
     assert.match(r.erro, /pessoas/);
   }
+});
+
+// ---------- SPEC-003 · Agenda do dia ----------
+test('CA-3 (SPEC-003): agenda sem data, com 01/12/2026 ou com data que não existe devolve 400 citando AAAA-MM-DD', () => {
+  for (const data of [undefined, null, '', '01/12/2026', '2026-02-30', '2026-13-01']) {
+    const r = agendaDoDia([], data);
+    assert.equal(r.status, 400, `data = ${JSON.stringify(data)}`);
+    assert.match(r.erro, /AAAA-MM-DD/);
+  }
+});
+
+const reservaEm = (id, sala, inicio, fim, extra = {}) => ({ id, sala, inicio, fim, responsavel: 'prof.ana', situacao: 'ativa', ...extra });
+
+test('CA-1 (SPEC-003): agenda de 01/12 traz as 3 salas na ordem de GET /salas, reservas por início (empate por id) e sala vazia com []', () => {
+  // Dado: fora de ordem no array; lab-1 com empate às 14h (ids 4 e 2) e uma das 10h; auditório às 09h.
+  const lab1As14Id4 = reservaEm(4, 'lab-1', '2026-12-01T17:00:00.000Z', '2026-12-01T19:00:00.000Z');
+  const lab1As10 = reservaEm(1, 'lab-1', '2026-12-01T13:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const auditorioAs09 = reservaEm(3, 'auditorio', '2026-12-01T12:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const lab1As14Id2 = reservaEm(2, 'lab-1', '2026-12-01T17:00:00.000Z', '2026-12-01T18:00:00.000Z');
+  // Quando
+  const r = agendaDoDia([lab1As14Id4, lab1As10, auditorioAs09, lab1As14Id2], '2026-12-01');
+  // Então
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.agenda, [
+    { sala: 'lab-1', reservas: [lab1As10, lab1As14Id2, lab1As14Id4] },
+    { sala: 'lab-2', reservas: [] },
+    { sala: 'auditorio', reservas: [auditorioAs09] },
+  ]);
+});
+
+test('CA-2 (SPEC-003): reserva cancelada em 01/12 não aparece na agenda; reserva sem situacao aparece (conta como ativa)', () => {
+  const cancelada = reservaEm(1, 'lab-2', '2026-12-01T17:00:00.000Z', '2026-12-01T19:00:00.000Z', { situacao: 'cancelada' });
+  const { situacao, ...semSituacao } = reservaEm(2, 'lab-2', '2026-12-01T13:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const r = agendaDoDia([cancelada, semSituacao], '2026-12-01');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.agenda.find((s) => s.sala === 'lab-2').reservas, [semSituacao]);
+});
+
+test('CA-4 (SPEC-003): reserva das 22h às 23h (-03:00) de 01/12, já 02/12 em UTC, aparece em 01/12 e não em 02/12', () => {
+  // Dado: 22h–23h de 01/12 no fuso da faculdade; e uma que começa exatamente à 00h de 02/12 (borda do fim do dia).
+  const as22 = reservaEm(1, 'lab-1', '2026-12-02T01:00:00.000Z', '2026-12-02T02:00:00.000Z');
+  const meiaNoite = reservaEm(2, 'lab-1', '2026-12-02T03:00:00.000Z', '2026-12-02T04:00:00.000Z');
+  const lab1 = (data) => agendaDoDia([as22, meiaNoite], data).agenda.find((s) => s.sala === 'lab-1').reservas;
+  // Então: o dia é [dataT00:00-03:00, +24 h), por isso < no fim (00h de 02/12 já é 02/12).
+  assert.deepEqual(lab1('2026-12-01'), [as22]);
+  assert.deepEqual(lab1('2026-12-02'), [meiaNoite]);
 });
 
 // Desafio médio da aula 4: CA-8 (secretaria cancela qualquer reserva, com os mesmos 409).

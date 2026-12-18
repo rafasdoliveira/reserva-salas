@@ -31,3 +31,4 @@ Decididas pelo agente, por delegação do aluno, depois da crítica (`docs/revis
 - **O dia é no fuso da faculdade:** `[dataT00:00:00-03:00, +24 h)`. Por isso o CA-4, que um teste com reservas à tarde não provaria.
 - **Uma reserva entra no dia em que começa.** A que atravessa a meia-noite aparece só no primeiro dia.
 - Empate de início: ordem de `id`. Reserva sem `situacao` conta como ativa (como na SPEC-002).
+- **`?data=` vazio conta como "sem data" (400, CA-3).** *Decisão do agente na implementação, pendente de confirmação humana.*

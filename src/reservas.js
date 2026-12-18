@@ -124,3 +124,35 @@ export function listarReservas(reservas, filtro = {}) {
   }
   return { status: 200, reservas: reservas.filter((r) => r.sala === filtro.sala) };
 }
+
+/**
+ * Agenda do dia, separada por sala (SPEC-003). Função pura; nunca lança exceção.
+ * @param {Array} reservas  reservas que já existem
+ * @param {string} data     dia pedido, no formato AAAA-MM-DD (fuso da faculdade, -03:00)
+ */
+export function agendaDoDia(reservas, data) {
+  // CA-3 (SPEC-003): só AAAA-MM-DD de um dia que existe; a ida e volta por toISOString pega 2026-02-30 e 2026-13-01.
+  // Vazio (?data=) conta como sem data (pendente de confirmação). typeof antes da regex: null ou número não lançam exceção.
+  const valida =
+    typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data) &&
+    !Number.isNaN(Date.parse(`${data}T00:00:00Z`)) && new Date(`${data}T00:00:00Z`).toISOString().slice(0, 10) === data;
+  if (!valida) {
+    const oQue = data ? `A data ${data} não é válida.` : 'Faltou a data.';
+    return { status: 400, erro: `${oQue} Informe a data no formato AAAA-MM-DD, ex.: /agenda?data=2026-12-01.` };
+  }
+  // CA-1 (SPEC-003): todas as salas na ordem de SALAS (a de GET /salas), mesmo sem reserva ([]);
+  // ordem por início e, no empate, por id, para a lista sair igual toda vez.
+  // CA-4 (SPEC-003): o dia é no fuso da faculdade, [dataT00:00-03:00, +24 h), e não em UTC (22h de 01/12 é 01h de 02/12 em Z).
+  // A reserva entra no dia em que começa; < no fim, por isso a que começa à 00h é do dia seguinte.
+  const comeco = new Date(`${data}T00:00:00-03:00`);
+  const fimDoDia = new Date(comeco.getTime() + 24 * 60 * 60 * 1000);
+  const doDia = (r) => comeco <= new Date(r.inicio) && new Date(r.inicio) < fimDoDia;
+  const agenda = SALAS.map(({ id }) => ({
+    sala: id,
+    reservas: reservas
+      // CA-2 (SPEC-003): !== 'cancelada' (e não === 'ativa'), para reserva sem o campo continuar aparecendo (como na SPEC-002).
+      .filter((r) => r.situacao !== 'cancelada' && r.sala === id && doDia(r))
+      .sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || a.id - b.id),
+  }));
+  return { status: 200, agenda };
+}
