@@ -30,7 +30,7 @@ Ordem das verificações: 400 (sem responsavel) → 404 (id) → 403 (outra pess
   com uma mensagem que contém "responsavel".
 - **CA-8** · Dado uma reserva ativa de prof.ana que ainda não começou, quando o pedido vem com `responsavel: "secretaria"`,
   então recebe 200 com `situacao: "cancelada"`. A secretaria segue os mesmos 409 (já cancelada, já começou). Só o texto exato
-  `secretaria` vale (`Secretaria` recebe 403). *(Desafio médio da aula 4; decidido pelo agente, por delegação do aluno; **pendente de confirmação humana**.)* **Implementado** em `cancelarReserva` (`src/reservas.js`), testes `CA-8 (SPEC-002)` em `test/reservas.test.js` e `test/app.test.js`.
+  `secretaria` vale (`Secretaria` recebe 403). *(Regra dada pelo desafio médio da aula 4; os detalhes (mesmos 409, texto exato) foram decididos pelo agente, dentro do "faça" do aluno para os desafios.)* **Implementado** em `cancelarReserva` (`src/reservas.js`), testes `CA-8 (SPEC-002)` em `test/reservas.test.js` e `test/app.test.js`.
 
 ## Fora de escopo
 Outros papéis além da secretaria, login de verdade, desfazer cancelamento, motivo do cancelamento,

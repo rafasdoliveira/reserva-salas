@@ -95,7 +95,7 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
   if (responsavel !== reserva.responsavel && responsavel !== 'secretaria') {
     return {
       status: 403,
-      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
+      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva (ou a secretaria) pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
     };
   }
 
