@@ -5,6 +5,10 @@ import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 
+// Hora no fuso da faculdade, para as mensagens (skill mensagem-de-erro): "14:00", nunca ISO com Z.
+const hora = (iso) =>
+  new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit' });
+
 /**
  * Tenta criar uma reserva.
  * @param {Array} reservas  reservas que já existem
@@ -26,7 +30,16 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
 
   // CA-3 (SPEC-001): começar exatamente agora não é passado, por isso < e não <=.
   if (inicio < agora) return { status: 400, erro: 'Não é possível reservar no passado' };
-  // TODO CA-2 (SPEC-001): conflito de horário na mesma sala é recusado com 409. (Lab 3, teste antes!)
+  // CA-2 (SPEC-001): intervalos semiabertos [inicio, fim), por isso < e horário encostado não conflita.
+  const conflito = reservas.find(
+    (r) => r.sala === pedido.sala && inicio < new Date(r.fim) && new Date(r.inicio) < fim,
+  );
+  if (conflito) {
+    return {
+      status: 409,
+      erro: `A sala ${pedido.sala} já está reservada das ${hora(conflito.inicio)} às ${hora(conflito.fim)}. Escolha outro horário ou outra sala.`,
+    };
+  }
 
   const reserva = {
     id: reservas.length + 1,

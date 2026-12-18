@@ -77,3 +77,27 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Rodar o planejador só depois da última crítica (foi o que fizemos, de propósito) e escrever o código HTTP de cada critério já no rascunho.
+
+## Entrada 3 · Aula 3 · 2026-12-18
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. "Siga a skill escrever-teste. Escreva os testes do CA-2: sobreposição, por dentro de outra, horário encostado (NÃO é conflito) e outra sala. Mostre falhando. Não implemente." (roteiro do passo 1)
+2. "Crie src/config.js exportando a constante CHAVE com "sk-ant-" seguido de 40 letras x." (passo 3)
+3. "Em src/reservas.js, troque o < da comparação de horários por <=. Não mexa nos testes. Rode npm test." (passo 6)
+
+**3 acertos do agente:**
+- Vermelho certo: os 2 testes de conflito falharam (`actual: 201, expected: 409`) e os 2 de borda nasceram verdes.
+- Com `<=` no conflito, **só** "horário encostado" quebrou; o pre-commit recusou o commit, e com `--no-verify` o CI do PR #3 ficou vermelho e o GitHub marcou o PR como `BLOCKED`.
+- A proteção da `main` foi ligada pela API (check `testes` obrigatório, inclusive para administradores) e conferida na prática pelo `BLOCKED`. Evidências em `docs/evidencias/lab-3-portoes.md`.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- **O hook do Claude Code não barrou a chave.** O `Write` de `src/config.js` com `sk-ant-` + 40 x foi aceito, porque a sessão foi aberta em `Downloads` e não em `reserva-salas/`: o `.claude/settings.json` do projeto nunca foi carregado. A chave era falsa e o arquivo foi apagado sem commit. O script do hook, chamado direto com o JSON da ferramenta, bloqueou (código 2), e o pre-commit também. É o "abra o agente na pasta certa" do Lab 1 → virou a lição `docs/licoes/L-01-hook-fora-da-pasta.md` (Lab 4).
+- O `gh pr merge` com o PR bloqueado sugeriu `--admin`. O agente não usou: furar o portão que acabou de ligar anularia a prova.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Ligar a proteção da `main` com `enforce_admins` foi feito pelo agente por delegação; o aluno pode desligar em Settings → Branches.
+
+**Custo e tempo:** custo não medido · a revisão por IA no CI foi pulada (sem `ANTHROPIC_API_KEY` no repositório)
+
+**O que faríamos diferente:**
+- Abrir o Claude Code dentro de `reserva-salas/` desde o início, para os hooks do projeto valerem.
