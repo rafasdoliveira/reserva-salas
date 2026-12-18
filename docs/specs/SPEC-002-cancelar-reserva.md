@@ -1,6 +1,6 @@
 # SPEC-002 · Cancelar reserva
 
-- **Situação:** aprovada pelo agente, por delegação do aluno · confirmação humana das decisões pendente · implementação no Lab 4, depois do CA-2 da SPEC-001 (Lab 3)
+- **Situação:** implementada no Lab 4 (branch `feat/spec-002-cancelar`, CA-1 a CA-7 com teste), depois do CA-2 da SPEC-001 · aprovada pelo agente, por delegação do aluno · **confirmação humana das decisões pendente** (não mesclar o PR sem ela)
 - **Dono:** coordenação do curso
 
 ## Problema

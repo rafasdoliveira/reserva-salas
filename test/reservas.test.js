@@ -170,3 +170,13 @@ test('CA-1 (SPEC-002): a dona cancela uma reserva ativa que começa às 14h (ago
   assert.notEqual(r.reserva, existentes[0]); // é uma cópia
   assert.deepEqual(existentes, antes); // função pura: o array não mudou
 });
+
+test('CA-2 (SPEC-002): reserva cancelada no lab-1 das 14h às 16h não bloqueia prof.bruno no mesmo horário (201)', () => {
+  const r = criarReserva([{ ...daAna()[0], situacao: 'cancelada' }], pedido({ responsavel: 'prof.bruno' }), AGORA);
+  assert.equal(r.status, 201);
+});
+
+test('CA-2 (SPEC-002): a mesma reserva ativa bloqueia prof.bruno no mesmo horário (409)', () => {
+  const r = criarReserva(daAna(), pedido({ responsavel: 'prof.bruno' }), AGORA);
+  assert.equal(r.status, 409);
+});

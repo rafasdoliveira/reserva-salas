@@ -32,7 +32,9 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   if (inicio < agora) return { status: 400, erro: 'Não é possível reservar no passado' };
   // CA-2 (SPEC-001): intervalos semiabertos [inicio, fim), por isso < e horário encostado não conflita.
   const conflito = reservas.find(
-    (r) => r.sala === pedido.sala && inicio < new Date(r.fim) && new Date(r.inicio) < fim,
+    (r) =>
+      // CA-2 (SPEC-002): cancelada não bloqueia; !== 'cancelada' (e não === 'ativa') para reserva sem o campo continuar bloqueando.
+      r.situacao !== 'cancelada' && r.sala === pedido.sala && inicio < new Date(r.fim) && new Date(r.inicio) < fim,
   );
   if (conflito) {
     return {
