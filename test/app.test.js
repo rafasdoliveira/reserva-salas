@@ -81,3 +81,11 @@ test('CA-7 (SPEC-002): HTTP, responsavel que não é texto (123) devolve 400 cit
   assert.equal(resp.status, 400);
   assert.match((await resp.json()).erro, /responsavel/);
 });
+
+test('CA-4: GET /reservas?sala=lab-9 devolve 404 e ?sala=auditorio deixa de fora as outras salas', async () => {
+  const erro = await fetch(`${base}/reservas?sala=lab-9`);
+  assert.equal(erro.status, 404);
+  const lista = await (await fetch(`${base}/reservas?sala=auditorio`)).json();
+  assert.ok(lista.length >= 1);
+  assert.ok(lista.every((r) => r.sala === 'auditorio'));
+});
