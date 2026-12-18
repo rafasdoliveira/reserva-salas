@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva } from '../src/reservas.js';
+import { criarReserva, cancelarReserva } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -68,4 +68,126 @@ test('CA-2: horário encostado (16h às 18h) não é conflito', () => {
 test('CA-2: outra sala no mesmo horário não é conflito', () => {
   const r = criarReserva(ocupada, pedido({ sala: 'lab-2' }), AGORA);
   assert.equal(r.status, 201);
+});
+
+// ---------- SPEC-002 · Cancelar reserva ----------
+
+test('Contrato (SPEC-002): reserva nova nasce com situacao "ativa"', () => {
+  const r = criarReserva([], pedido(), AGORA);
+  assert.equal(r.status, 201);
+  assert.equal(r.reserva.situacao, 'ativa');
+});
+
+// Reserva ativa de prof.ana no lab-1 das 14h às 16h (agora são 08h).
+const daAna = () => [{ ...ocupada[0], situacao: 'ativa' }];
+
+test('CA-7 (SPEC-002): cancelar sem responsavel (ausente, vazio, espaços, não texto) devolve 400', () => {
+  for (const responsavel of [undefined, '', '   ', 123, null]) {
+    const r = cancelarReserva(daAna(), '1', { responsavel }, AGORA);
+    assert.equal(r.status, 400, `responsavel = ${JSON.stringify(responsavel)}`);
+    assert.match(r.erro, /responsavel/);
+  }
+  for (const corpo of [null, 'x', []]) {
+    const r = cancelarReserva(daAna(), '1', corpo, AGORA);
+    assert.equal(r.status, 400, `corpo = ${JSON.stringify(corpo)}`);
+    assert.match(r.erro, /responsavel/);
+  }
+});
+
+test('CA-7 (SPEC-002): sem responsavel e com id inexistente, o 400 vem antes do 404', () => {
+  const r = cancelarReserva(daAna(), '99', {}, AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /responsavel/);
+});
+
+test('CA-4 (SPEC-002): cancelar reserva que não existe (99) devolve 404 citando o id', () => {
+  const r = cancelarReserva(daAna(), '99', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 404);
+  assert.match(r.erro, /Reserva 99 não encontrada/);
+});
+
+test('CA-4 (SPEC-002): id que não é só dígitos (abc, 1abc, 1.0, " 1") devolve 404, mesmo com a reserva 1 existindo', () => {
+  for (const id of ['abc', '1abc', '1.0', ' 1']) {
+    const r = cancelarReserva(daAna(), id, { responsavel: 'prof.ana' }, AGORA);
+    assert.equal(r.status, 404, `id = ${JSON.stringify(id)}`);
+    assert.ok(r.erro.includes(`Reserva ${id} não encontrada`), r.erro);
+  }
+});
+
+test('CA-3 (SPEC-002): outra pessoa (prof.bruno) cancelar a reserva de prof.ana devolve 403 citando prof.ana', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'prof.bruno' }, AGORA);
+  assert.equal(r.status, 403);
+  assert.match(r.erro, /prof\.ana/);
+});
+
+test('CA-3 (SPEC-002): a comparação é exata, Prof.Ana não é prof.ana (403)', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'Prof.Ana' }, AGORA);
+  assert.equal(r.status, 403);
+});
+
+// Reserva de prof.ana no lab-1 que começa em `inicio` e termina às 10h.
+const daAnaComecando = (inicio, situacao = 'ativa') => [
+  { id: 1, sala: 'lab-1', inicio: new Date(inicio).toISOString(), fim: '2026-12-01T13:00:00.000Z', responsavel: 'prof.ana', situacao },
+];
+
+test('CA-6 (SPEC-002): cancelar uma reserva já cancelada devolve 409 com "cancelada"', () => {
+  const r = cancelarReserva([{ ...daAna()[0], situacao: 'cancelada' }], '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /cancelada/);
+});
+
+test('CA-6 (SPEC-002): já cancelada e já começada, vale "cancelada" (verificada antes do horário)', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T07:00:00-03:00', 'cancelada'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /cancelada/);
+});
+
+test('CA-5 (SPEC-002): reserva que começa exatamente agora conta como começada (409 com "começou")', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T08:00:00-03:00'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /começou/);
+});
+
+test('CA-5 (SPEC-002): reserva que começou antes de agora devolve 409 com "começou"', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T07:00:00-03:00'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /começou/);
+});
+
+test('CA-5 (SPEC-002): reserva que começa 1 ms depois de agora ainda pode ser cancelada (200)', () => {
+  const r = cancelarReserva(daAnaComecando(AGORA.getTime() + 1), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 200);
+});
+
+test('CA-1 (SPEC-002): a dona cancela uma reserva ativa que começa às 14h (agora 08h) e recebe 200 com uma cópia cancelada', () => {
+  const existentes = daAna();
+  const antes = structuredClone(existentes);
+  const r = cancelarReserva(existentes, '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 200);
+  assert.equal(r.reserva.situacao, 'cancelada');
+  assert.equal(r.reserva.id, 1);
+  assert.equal(r.reserva.responsavel, 'prof.ana');
+  assert.notEqual(r.reserva, existentes[0]); // é uma cópia
+  assert.deepEqual(existentes, antes); // função pura: o array não mudou
+});
+
+test('CA-2 (SPEC-002): reserva cancelada no lab-1 das 14h às 16h não bloqueia prof.bruno no mesmo horário (201)', () => {
+  const r = criarReserva([{ ...daAna()[0], situacao: 'cancelada' }], pedido({ responsavel: 'prof.bruno' }), AGORA);
+  assert.equal(r.status, 201);
+});
+
+test('CA-2 (SPEC-002): a mesma reserva ativa bloqueia prof.bruno no mesmo horário (409)', () => {
+  const r = criarReserva(daAna(), pedido({ responsavel: 'prof.bruno' }), AGORA);
+  assert.equal(r.status, 409);
+});
+
+// Achado 2 do revisor (Lab 4): a ordem 403 → 409 do Contrato precisa de teste.
+test('Contrato (SPEC-002): outra pessoa recebe 403 mesmo se a reserva já estiver cancelada', () => {
+  const r = cancelarReserva([{ ...ocupada[0], situacao: 'cancelada' }], '1', { responsavel: 'prof.bruno' }, AGORA);
+  assert.equal(r.status, 403);
+});
+
+test('Contrato (SPEC-002): outra pessoa recebe 403 mesmo se a reserva já tiver começado', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'prof.bruno' }, new Date('2026-12-01T15:00:00-03:00'));
+  assert.equal(r.status, 403);
 });

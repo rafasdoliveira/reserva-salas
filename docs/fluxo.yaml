@@ -1,0 +1,40 @@
+# Fluxo da mini-fábrica do grupo (Lab 4), a partir de docs/fluxo-exemplo.yaml.
+# Trabalho individual: os portões humanos são do aluno; quando ele os delegar ao agente, isso fica escrito no diário.
+# Inspirado no ciclo agêntico (ADLC) da Factory 2.0: cada etapa tem quem faz, o que entrega e o portão de saída.
+fluxo: mini-fabrica
+versao: 1.1.0
+etapas:
+  - id: intencao
+    quem: pessoa
+    entrega: problema descrito e SPEC em rascunho (docs/specs/)
+    portao: o aluno concorda com o problema e com quem é o dono      # portão humano
+    regra: decisão de regra de negócio tomada por agente fica marcada na SPEC como pendente de confirmação
+
+  - id: contrato
+    quem: agente planejador        # .claude/agents/planejador.md
+    entrega: perguntas, plano por critério e ordem dos passos (docs/planos/)
+    regra: só roda depois da última crítica da SPEC, nunca em paralelo com ela
+    portao: uma pessoa responde as perguntas e aprova o plano      # portão humano
+
+  - id: construcao
+    quem: agente construtor        # .claude/agents/construtor.md
+    entrega: teste que falhou, código, npm test verde, commit numa branch
+    regra: antes de começar, provar que o hook de segredo está ativo na sessão (L-01); o vermelho vale só se for a asserção do critério (L-02)
+    portao: npm test verde e hook de segredo sem bloqueio
+
+  - id: revisao
+    quem: agente revisor           # .claude/agents/revisor.md, contexto separado do construtor
+    entrega: APROVADO ou BLOQUEADO com a tabela critério x teste
+    portao: APROVADO; se BLOQUEADO, volta para construcao
+
+  - id: pr
+    quem: sistema                  # GitHub Actions: ci.yml e revisao-ia.yml
+    entrega: PR com CI verde e comentário da revisão por IA
+    portao: CI verde e uma pessoa do grupo aprova o PR             # portão humano
+
+  - id: licoes
+    quem: pessoa
+    entrega: cada falha do fluxo vira uma lição em docs/licoes/
+    portao: pelo menos uma lição vira mudança neste arquivo ou num subagente
+
+# Regra de ouro: quando o agente precisar de uma pessoa, ele para e diz QUEM, O QUÊ e POR QUÊ.

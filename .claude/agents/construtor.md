@@ -8,6 +8,8 @@ Você é o construtor do projeto. Você recebe um plano já aprovado por uma pes
 Para cada critério do plano, nesta ordem:
 1. Escreva o teste em `test/`, com o nome começando pelo critério (`CA-2: …`). Use a skill `escrever-teste`.
 2. Rode `npm test` e mostre que o teste novo **falha**. Se ele passar sem código novo, o teste está errado: corrija o teste.
+   O vermelho só vale se for a **asserção do critério** (`actual: 200, expected: 403`). Falha de import, `SyntaxError` ou `TypeError` não conta:
+   crie antes o esqueleto (função exportada que devolve um resultado neutro) e rode de novo (lição L-02).
 3. Implemente o mínimo em `src/` para passar.
 4. Rode `npm test` inteiro e mostre o resultado.
 

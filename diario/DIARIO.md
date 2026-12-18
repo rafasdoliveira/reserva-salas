@@ -101,3 +101,27 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Abrir o Claude Code dentro de `reserva-salas/` desde o início, para os hooks do projeto valerem.
+
+## Entrada 4 · Aula 4 · 2026-12-18
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. Ao construtor: "Assuma o papel descrito em `.claude/agents/construtor.md` [...] Implemente o plano aprovado em docs/planos/SPEC-002-plano.md [...] Para cada passo: escreva o teste, rode `npm test` e mostre que o novo falha [...] Faça um commit por passo [...] Não faça push."
+2. Ao revisor (contexto separado): "Use o subagente revisor nesta branch: revise `git diff main...HEAD` contra a SPEC-002 (CA-1 a CA-7 e o Contrato, incluindo a ordem das verificações) e contra a SPEC-001, que não pode regredir."
+3. Lição que vira regra: transformar a L-01 numa `regra` da etapa `construcao` do `fluxo.yaml` e a L-02 num item do passo 2 do `construtor.md`.
+
+**3 acertos do agente:**
+- O construtor seguiu os 8 passos do plano em 8 commits, com o pre-commit rodando em todos, e provou por mutação o que nasceu verde (CA-2 "ativa → 409", CA-4, CA-5). A mutação `=== 'ativa'` confirmou a escolha do plano: quebraria os testes do Lab 3, cujas reservas não têm `situacao`.
+- O revisor, sem ver a conversa do construtor, achou uma lacuna: nada protegia "403 antes de 409" do Contrato. Os 2 testes novos foram provados por mutação (com os blocos trocados, exatamente os 2 quebraram).
+- O revisor e o construtor apontaram, cada um sozinho, o mesmo caso de borda: `POST /reservas/%E0/cancelar` cai no `catch` e responde "JSON inválido". Ficou registrado como pendência, fora da SPEC.
+
+**Erros do agente (pelo menos 1, com evidência):**
+- Vermelho pelo motivo errado: 9 testes do construtor falharam por `SyntaxError`/`TypeError`, não pela asserção do critério → virou a lição `docs/licoes/L-02-vermelho-pelo-motivo-errado.md` e regra no `construtor.md`.
+- O construtor travou um comando (`python - <<EOF ... || node -e ...`) por 120 s, que foi para segundo plano; ele parou a tarefa, conferiu que o arquivo não mudou e editou de outro jeito.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- O PR #4 ficou **aberto, sem merge**, até o aluno confirmar as regras da SPEC-002. A confirmação veio como "faça", em resposta ao resumo que pedia isso; ela foi registrada na SPEC e só então o PR entrou. É um portão humano fraco (uma palavra, sem ler a SPEC na hora), e o diário registra assim.
+
+**Custo e tempo:** custo não medido · construtor ~7 min (34 chamadas de ferramenta), revisor ~45 s
+
+**O que faríamos diferente:**
+- Pedir ao construtor, desde o começo, o esqueleto da função antes do primeiro teste, para todo vermelho ser de asserção.

@@ -32,7 +32,9 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   if (inicio < agora) return { status: 400, erro: 'Não é possível reservar no passado' };
   // CA-2 (SPEC-001): intervalos semiabertos [inicio, fim), por isso < e horário encostado não conflita.
   const conflito = reservas.find(
-    (r) => r.sala === pedido.sala && inicio < new Date(r.fim) && new Date(r.inicio) < fim,
+    (r) =>
+      // CA-2 (SPEC-002): cancelada não bloqueia; !== 'cancelada' (e não === 'ativa') para reserva sem o campo continuar bloqueando.
+      r.situacao !== 'cancelada' && r.sala === pedido.sala && inicio < new Date(r.fim) && new Date(r.inicio) < fim,
   );
   if (conflito) {
     return {
@@ -47,6 +49,50 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
     inicio: inicio.toISOString(),
     fim: fim.toISOString(),
     responsavel: pedido.responsavel,
+    situacao: 'ativa', // SPEC-002: reserva nova nasce ativa; o cancelamento troca para 'cancelada'.
   };
   return { status: 201, reserva };
+}
+
+/**
+ * Tenta cancelar uma reserva (SPEC-002). Não altera o array: devolve uma cópia da reserva.
+ * Ordem das verificações: 400 (responsavel) → 404 (id) → 403 (dona) → 409 (já cancelada) → 409 (já começou).
+ * @param {Array} reservas  reservas que já existem
+ * @param {string} id       id que veio na rota (texto)
+ * @param {object} pedido   { responsavel }
+ * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
+ */
+export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
+  // CA-7 (SPEC-002): ausente, vazio, só espaços ou não texto (123, null) é "sem responsavel".
+  const responsavel = pedido?.responsavel;
+  if (typeof responsavel !== 'string' || responsavel.trim() === '') {
+    return { status: 400, erro: 'Informe o responsavel no corpo, ex.: { "responsavel": "prof.ana" }, para cancelar a reserva.' };
+  }
+
+  // CA-4 (SPEC-002): só id formado só por dígitos é procurado; Number(' 1') e Number('1.0') dariam 1, por isso a regex antes.
+  const reserva = /^\d+$/.test(id) ? reservas.find((r) => r.id === Number(id)) : undefined;
+  if (!reserva) return { status: 404, erro: `Reserva ${id} não encontrada. Confira o id em GET /reservas.` };
+
+  // CA-3 (SPEC-002): comparação exata, sem trim nem maiúsculas (Prof.Ana não é prof.ana).
+  if (responsavel !== reserva.responsavel) {
+    return {
+      status: 403,
+      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
+    };
+  }
+
+  // CA-6 (SPEC-002): verificada antes do horário, para "já cancelada" valer mesmo se a reserva já começou.
+  if (reserva.situacao === 'cancelada') {
+    return { status: 409, erro: `A reserva ${id} já está cancelada. Não é preciso cancelar de novo; confira em GET /reservas.` };
+  }
+  // CA-5 (SPEC-002): começar exatamente agora conta como começada, por isso <= (o inverso do < do CA-3 da SPEC-001).
+  if (new Date(reserva.inicio) <= agora) {
+    return {
+      status: 409,
+      erro: `A reserva ${id} já começou às ${hora(reserva.inicio)} e não pode mais ser cancelada. Só dá para cancelar antes do início.`,
+    };
+  }
+
+  // CA-1 (SPEC-002): função pura; devolve uma cópia e o app.js troca na lista (a reserva fica no histórico).
+  return { status: 200, reserva: { ...reserva, situacao: 'cancelada' } };
 }
