@@ -119,7 +119,7 @@ Quem não registra o erro, repete o erro.
 - O construtor travou um comando (`python - <<EOF ... || node -e ...`) por 120 s, que foi para segundo plano; ele parou a tarefa, conferiu que o arquivo não mudou e editou de outro jeito.
 
 **O que nós decidimos (e o agente não podia decidir):**
-- O PR #4 ficou **aberto, sem merge**. A SPEC-002 diz que as regras foram decididas pelo agente por delegação e que o PR não entra sem a confirmação do aluno. Esse é o portão humano que o agente não fecha sozinho.
+- O PR #4 ficou **aberto, sem merge**, até o aluno confirmar as regras da SPEC-002. A confirmação veio como "faça", em resposta ao resumo que pedia isso; ela foi registrada na SPEC e só então o PR entrou. É um portão humano fraco (uma palavra, sem ler a SPEC na hora), e o diário registra assim.
 
 **Custo e tempo:** custo não medido · construtor ~7 min (34 chamadas de ferramenta), revisor ~45 s
 

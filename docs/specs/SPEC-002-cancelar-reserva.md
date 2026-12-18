@@ -1,6 +1,6 @@
 # SPEC-002 · Cancelar reserva
 
-- **Situação:** implementada no Lab 4 (branch `feat/spec-002-cancelar`, CA-1 a CA-7 com teste), depois do CA-2 da SPEC-001 · aprovada pelo agente, por delegação do aluno · **confirmação humana das decisões pendente** (não mesclar o PR sem ela)
+- **Situação:** implementada no Lab 4 (branch `feat/spec-002-cancelar`, CA-1 a CA-7 com teste), depois do CA-2 da SPEC-001 · decisões propostas pelo agente e **confirmadas pelo aluno em 18/12/2026** (resposta "faça" ao resumo que pedia essa confirmação)
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -34,8 +34,7 @@ Cancelamento pela secretaria ou por outros papéis, login de verdade, desfazer c
 cancelamento em lote ou de série recorrente, notificação por e-mail, auditoria de quem cancelou e quando.
 
 ## Riscos e perguntas
-Decisões tomadas na rodada 1 da crítica (`docs/revisoes/SPEC-002-critica-1.md`). O aluno delegou essas decisões ao agente; elas
-estão marcadas aqui para ele confirmar.
+Decisões tomadas na rodada 1 da crítica (`docs/revisoes/SPEC-002-critica-1.md`). Propostas pelo agente, por delegação do aluno, e confirmadas por ele em 18/12/2026.
 - **Histórico:** a reserva cancelada fica na lista com `situacao: "cancelada"`. Remover repetiria ids (`id = reservas.length + 1`).
 - **Já começou:** não pode cancelar (409). Começar "exatamente agora" conta como começada, por isso `inicio <= agora`,
   o inverso do `<` do CA-3 da SPEC-001 (lá, começar agora ainda não é passado).
