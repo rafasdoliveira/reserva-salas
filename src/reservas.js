@@ -1,7 +1,7 @@
 // Regras de reserva de salas (SPEC-001).
 // Funções puras: recebem os dados e devolvem um resultado { status, reserva | erro }.
 // Não leem relógio nem banco por conta própria, por isso são fáceis de testar.
-import { salaExiste } from './salas.js';
+import { SALAS, salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
@@ -32,6 +32,16 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   // CA-5 (SPEC-001): o limite é "mais de 4 h", por isso > e não >=; vem antes do passado e do conflito (ordem da SPEC).
   if (fim - inicio > DURACAO_MAXIMA_MS) {
     return { status: 400, erro: 'A reserva passa de 4 horas, o limite por reserva. Encurte o horário ou faça duas reservas.' };
+  }
+  // CA-6 (SPEC-001): `pessoas` é opcional; se vier, precisa ser inteiro > 0 e caber na sala (exatamente a capacidade cabe, por isso >).
+  if (pedido.pessoas !== undefined) {
+    if (!Number.isInteger(pedido.pessoas) || pedido.pessoas < 1) {
+      return { status: 400, erro: `O campo pessoas precisa ser um número inteiro maior que zero (recebido: ${JSON.stringify(pedido.pessoas)}).` };
+    }
+    const { capacidade } = SALAS.find((sala) => sala.id === pedido.sala);
+    if (pedido.pessoas > capacidade) {
+      return { status: 400, erro: `A sala ${pedido.sala} comporta ${capacidade} pessoas e o pedido é para ${pedido.pessoas}. Escolha uma sala maior, como o auditório.` };
+    }
   }
   // CA-3 (SPEC-001): começar exatamente agora não é passado, por isso < e não <=.
   if (inicio < agora) {

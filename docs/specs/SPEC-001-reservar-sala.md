@@ -22,6 +22,9 @@ Professores (fazem a reserva) e secretaria (consulta a agenda). Cerca de 80 prof
   e apontando `GET /salas`. Sala existente sem reservas dá 200 com `[]`.
 - **CA-5** · Dado uma sala livre, quando peço uma reserva com **mais de 4 horas** (14h às 18h01), então recebo 400 com uma mensagem
   que contém "4 horas" e diz o que fazer. Exatamente 4 horas (14h às 18h) é aceito; 22h às 01h (3 h) também.
+- **CA-6** · Dado o lab-1 com capacidade 30, quando peço uma reserva com `pessoas: 31`, então recebo 400 com uma mensagem que cita
+  a capacidade (30) e sugere uma sala maior. Com `pessoas: 30` é aceito. `pessoas` é opcional; se vier, precisa ser inteiro maior que zero
+  (`0`, `-1`, `2.5`, `"30"` dão 400).
 
 ## Fora de escopo
 Filtro por data ou por responsável, paginação, limite de duração diferente por sala.
@@ -35,3 +38,4 @@ Cancelamento (SPEC-002), reserva recorrente, aprovação, notificação por e-ma
   (Decidido pelo agente, por delegação do aluno, na crítica de 18/12.)
 - **Filtro (CA-4):** `?sala=` vazio é o mesmo que sem filtro; a comparação é exata (`LAB-1` dá 404); canceladas aparecem, com a `situacao`,
   como na lista sem filtro. (Decidido pelo agente, por delegação do aluno.)
+- **Capacidade (CA-6):** `pessoas` é opcional para não quebrar quem já usa a API; entra na ordem logo depois do CA-5.
