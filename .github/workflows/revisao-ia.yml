@@ -45,7 +45,11 @@ jobs:
             echo "=== INSTRUÇÕES DO REVISOR ==="; cat .claude/agents/revisor.md
             echo "=== SPECS ==="; cat docs/specs/SPEC-*.md
             echo "=== DIFF DO PR ==="; cat diff.txt
-          } | claude -p "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." > revisao.md
+          } | claude -p --output-format json "Você é o revisor descrito nas instruções acima. Revise o DIFF DO PR contra as SPECS. Você não pode rodar comandos: julgue pelo diff. Responda em português, em Markdown, no formato pedido." > resposta.json
+          # Desafio difícil da aula 3: o JSON traz o texto da revisão (.result) e o custo estimado (.total_cost_usd).
+          jq -r '.result' resposta.json > revisao.md
+          CUSTO=$(jq -r '.total_cost_usd // 0' resposta.json)
+          printf '\n---\n_Custo estimado desta revisão: US$ %.4f (estimativa do Claude Code)._\n' "$CUSTO" >> revisao.md
 
       - name: Comenta no PR
         if: steps.chave.outputs.ok == 'true'
