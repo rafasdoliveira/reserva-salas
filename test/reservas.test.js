@@ -99,3 +99,17 @@ test('CA-7 (SPEC-002): sem responsavel e com id inexistente, o 400 vem antes do 
   assert.equal(r.status, 400);
   assert.match(r.erro, /responsavel/);
 });
+
+test('CA-4 (SPEC-002): cancelar reserva que não existe (99) devolve 404 citando o id', () => {
+  const r = cancelarReserva(daAna(), '99', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 404);
+  assert.match(r.erro, /Reserva 99 não encontrada/);
+});
+
+test('CA-4 (SPEC-002): id que não é só dígitos (abc, 1abc, 1.0, " 1") devolve 404, mesmo com a reserva 1 existindo', () => {
+  for (const id of ['abc', '1abc', '1.0', ' 1']) {
+    const r = cancelarReserva(daAna(), id, { responsavel: 'prof.ana' }, AGORA);
+    assert.equal(r.status, 404, `id = ${JSON.stringify(id)}`);
+    assert.ok(r.erro.includes(`Reserva ${id} não encontrada`), r.erro);
+  }
+});

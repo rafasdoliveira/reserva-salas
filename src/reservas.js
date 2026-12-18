@@ -66,4 +66,8 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
   if (typeof responsavel !== 'string' || responsavel.trim() === '') {
     return { status: 400, erro: 'Informe o responsavel no corpo, ex.: { "responsavel": "prof.ana" }, para cancelar a reserva.' };
   }
+
+  // CA-4 (SPEC-002): só id formado só por dígitos é procurado; Number(' 1') e Number('1.0') dariam 1, por isso a regex antes.
+  const reserva = /^\d+$/.test(id) ? reservas.find((r) => r.id === Number(id)) : undefined;
+  if (!reserva) return { status: 404, erro: `Reserva ${id} não encontrada. Confira o id em GET /reservas.` };
 }
