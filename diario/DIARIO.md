@@ -125,3 +125,31 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Pedir ao construtor, desde o começo, o esqueleto da função antes do primeiro teste, para todo vermelho ser de asserção.
+
+## Entrada extra · Desafios das aulas 1 a 4 · 2026-12-18
+
+**Feito (PRs #5 a #10):** os 12 desafios. O aluno pediu com "faça" depois do resumo dos labs; o agente executou. Critério na SPEC antes e teste vermelho antes do código em todos, menos um (ver erros). Teste que nasce verde por proteger borda foi provado por mutação.
+
+**O que pedimos ao agente (3 prompts mais importantes):**
+1. Ao crítico: "critique só os critérios novos CA-4 (filtro por sala) e CA-5 (duração máxima de 4 h) [...] Discuta em especial a borda "exatamente 4 h" e a ordem entre o CA-5 e as outras validações".
+2. Ao `critico` (subagente novo): "Critique, separadamente, docs/specs/SPEC-003-agenda-do-dia.md e docs/specs/SPEC-004-reserva-semanal.md".
+3. Ao revisor do card B: "Use o revisor na branch depois do merge da main [...] Confira em especial que nenhum teste do card A [...] se perdeu ou mudou na resolução do conflito".
+
+**3 acertos do agente:**
+- O crítico achou um falso verde na SPEC-003: reservas às 09h e 14h caem no mesmo dia em UTC e em -03:00, então o CA-1 não provava o fuso. Nasceu o CA-4 (22h de 01/12), e a mutação `-03:00` → `Z` quebra só ele.
+- A regra da L-02 funcionou: com o esqueleto antes, todos os vermelhos dos desafios foram de asserção (`201 !== 400`, `[1, 2]` contra `[1]`).
+- Os dois cards em paralelo (worktrees separadas): `src/reservas.js` mesclou sozinho e o conflito ficou só nos testes; o revisor, depois do merge da `main`, conferiu que os 5 testes do card A estavam intactos.
+
+**Erros do agente (com evidência):**
+- No desafio fácil da aula 1, a SPEC-001 foi atualizada **depois** do teste e do código, contra a regra "critério primeiro". Nos desafios seguintes o critério veio antes.
+- L-04: o crítico chamou de "regra inexistente" o limite de 4 horas, que estava na branch da aula 1, ainda não mesclada por causa de um **503 do GitHub**. Virou regra no `revisor.md` e no `critico.md` (PR #8).
+- L-05: a resolução do conflito apagou um `});` e o `npm test` caiu de 55 para 5 testes; depois, um comentário ficou no teste errado (achado do revisor). Virou regra no `revisor.md`.
+- O desafio do custo da revisão (`revisao-ia.yml`) **não foi exercitado de ponta a ponta**: o repositório não tem `ANTHROPIC_API_KEY`, e o job é pulado. Só o YAML e o `printf` foram testados localmente.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- A secretaria cancelar qualquer reserva é regra do enunciado do desafio; os detalhes (mesmos 409, texto exato) e as decisões das SPEC-001 (ordem do CA-5, filtro), SPEC-003 (fuso, `?data=` vazio) e SPEC-004 (tudo ou nada) foram do agente, por delegação, e estão marcadas nas SPECs. `?data=` vazio → 400 continua pendente de confirmação.
+
+**Custo e tempo:** custo não medido (sem `/cost` e sem revisão por IA no CI) · cerca de 20 subagentes no dia (críticos, planejadores, construtores, revisores), de 25 s a 7 min cada.
+
+**O que faríamos diferente:**
+- Mesclar o PR de que outro card depende antes de abrir o segundo card, ou anotar a dependência no PR.

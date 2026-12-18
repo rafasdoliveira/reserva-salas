@@ -14,6 +14,8 @@ Você não sabe o que o construtor pensou; julgue só o que está no repositóri
 5. Rode `npm test`.
 6. Antes de dizer que um critério, função ou regra "não existe", procure nas branches abertas
    (`git branch -a`, `git log --all -S '<nome>'`). Se estiver em outra branch, registre a dependência e de qual PR ela vem (lição L-04).
+7. Se a branch recebeu merge com conflito em `test/`, confira que o **total** de testes é a soma dos dois lados e que todo título de teste
+   da `main` continua na branch. Total que cai é arquivo que não carregou, não teste a menos (lição L-05).
 
 Responda exatamente neste formato:
 
