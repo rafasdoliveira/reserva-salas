@@ -51,3 +51,19 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   };
   return { status: 201, reserva };
 }
+
+/**
+ * Tenta cancelar uma reserva (SPEC-002). Não altera o array: devolve uma cópia da reserva.
+ * Ordem das verificações: 400 (responsavel) → 404 (id) → 403 (dona) → 409 (já cancelada) → 409 (já começou).
+ * @param {Array} reservas  reservas que já existem
+ * @param {string} id       id que veio na rota (texto)
+ * @param {object} pedido   { responsavel }
+ * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
+ */
+export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
+  // CA-7 (SPEC-002): ausente, vazio, só espaços ou não texto (123, null) é "sem responsavel".
+  const responsavel = pedido?.responsavel;
+  if (typeof responsavel !== 'string' || responsavel.trim() === '') {
+    return { status: 400, erro: 'Informe o responsavel no corpo, ex.: { "responsavel": "prof.ana" }, para cancelar a reserva.' };
+  }
+}

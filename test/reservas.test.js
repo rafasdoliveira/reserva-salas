@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva } from '../src/reservas.js';
+import { criarReserva, cancelarReserva } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -76,4 +76,26 @@ test('Contrato (SPEC-002): reserva nova nasce com situacao "ativa"', () => {
   const r = criarReserva([], pedido(), AGORA);
   assert.equal(r.status, 201);
   assert.equal(r.reserva.situacao, 'ativa');
+});
+
+// Reserva ativa de prof.ana no lab-1 das 14h às 16h (agora são 08h).
+const daAna = () => [{ ...ocupada[0], situacao: 'ativa' }];
+
+test('CA-7 (SPEC-002): cancelar sem responsavel (ausente, vazio, espaços, não texto) devolve 400', () => {
+  for (const responsavel of [undefined, '', '   ', 123, null]) {
+    const r = cancelarReserva(daAna(), '1', { responsavel }, AGORA);
+    assert.equal(r.status, 400, `responsavel = ${JSON.stringify(responsavel)}`);
+    assert.match(r.erro, /responsavel/);
+  }
+  for (const corpo of [null, 'x', []]) {
+    const r = cancelarReserva(daAna(), '1', corpo, AGORA);
+    assert.equal(r.status, 400, `corpo = ${JSON.stringify(corpo)}`);
+    assert.match(r.erro, /responsavel/);
+  }
+});
+
+test('CA-7 (SPEC-002): sem responsavel e com id inexistente, o 400 vem antes do 404', () => {
+  const r = cancelarReserva(daAna(), '99', {}, AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /responsavel/);
 });
