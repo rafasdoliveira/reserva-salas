@@ -29,7 +29,9 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   if (fim <= inicio) return { status: 400, erro: 'O fim precisa ser depois do início' };
 
   // CA-3 (SPEC-001): começar exatamente agora não é passado, por isso < e não <=.
-  if (inicio < agora) return { status: 400, erro: 'Não é possível reservar no passado' };
+  if (inicio < agora) {
+    return { status: 400, erro: `Não é possível reservar no passado: agora são ${hora(agora)}. Escolha um início a partir desse horário.` };
+  }
   // CA-2 (SPEC-001): intervalos semiabertos [inicio, fim), por isso < e horário encostado não conflita.
   const conflito = reservas.find(
     (r) =>

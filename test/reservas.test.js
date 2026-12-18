@@ -191,3 +191,10 @@ test('Contrato (SPEC-002): outra pessoa recebe 403 mesmo se a reserva já tiver 
   const r = cancelarReserva(daAna(), '1', { responsavel: 'prof.bruno' }, new Date('2026-12-01T15:00:00-03:00'));
   assert.equal(r.status, 403);
 });
+
+// Desafio fácil da aula 1: a mensagem do CA-3 diz a hora atual e o que fazer.
+test('CA-3: a mensagem de reserva no passado diz a hora atual e o que fazer', () => {
+  const r = criarReserva([], pedido({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T09:00:00-03:00' }), AGORA);
+  assert.match(r.erro, /agora são 08:00/);
+  assert.match(r.erro, /Escolha um início a partir/);
+});
