@@ -180,3 +180,14 @@ test('CA-2 (SPEC-002): a mesma reserva ativa bloqueia prof.bruno no mesmo horár
   const r = criarReserva(daAna(), pedido({ responsavel: 'prof.bruno' }), AGORA);
   assert.equal(r.status, 409);
 });
+
+// Achado 2 do revisor (Lab 4): a ordem 403 → 409 do Contrato precisa de teste.
+test('Contrato (SPEC-002): outra pessoa recebe 403 mesmo se a reserva já estiver cancelada', () => {
+  const r = cancelarReserva([{ ...ocupada[0], situacao: 'cancelada' }], '1', { responsavel: 'prof.bruno' }, AGORA);
+  assert.equal(r.status, 403);
+});
+
+test('Contrato (SPEC-002): outra pessoa recebe 403 mesmo se a reserva já tiver começado', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'prof.bruno' }, new Date('2026-12-01T15:00:00-03:00'));
+  assert.equal(r.status, 403);
+});
