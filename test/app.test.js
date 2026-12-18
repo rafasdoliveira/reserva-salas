@@ -120,3 +120,12 @@ test('CA-3 (SPEC-003): HTTP, GET /agenda sem data (ou com ?data= vazio) devolve 
     assert.match((await resp.json()).erro, /AAAA-MM-DD/);
   }
 });
+
+test('CA-8 (SPEC-002): HTTP, a secretaria cancela a reserva de prof.ana e GET /reservas mostra a reserva cancelada', async () => {
+  const id = await reservarLab2('15');
+  const resp = await enviar(`/reservas/${id}/cancelar`, { responsavel: 'secretaria' });
+  assert.equal(resp.status, 200);
+  assert.equal((await resp.json()).situacao, 'cancelada');
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.equal(lista.find((r) => r.id === id)?.situacao, 'cancelada');
+});

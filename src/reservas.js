@@ -91,10 +91,11 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
   if (!reserva) return { status: 404, erro: `Reserva ${id} não encontrada. Confira o id em GET /reservas.` };
 
   // CA-3 (SPEC-002): comparação exata, sem trim nem maiúsculas (Prof.Ana não é prof.ana).
-  if (responsavel !== reserva.responsavel) {
+  // CA-8 (SPEC-002): a secretaria cancela qualquer reserva; também exata, por isso Secretaria recebe 403. Os 409 seguem valendo.
+  if (responsavel !== reserva.responsavel && responsavel !== 'secretaria') {
     return {
       status: 403,
-      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
+      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva (ou a secretaria) pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
     };
   }
 

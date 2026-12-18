@@ -1,6 +1,6 @@
 # SPEC-002 · Cancelar reserva
 
-- **Situação:** implementada no Lab 4 (branch `feat/spec-002-cancelar`, CA-1 a CA-7 com teste), depois do CA-2 da SPEC-001 · decisões propostas pelo agente e **confirmadas pelo aluno em 18/12/2026** (resposta "faça" ao resumo que pedia essa confirmação)
+- **Situação:** implementada no Lab 4 (branch `feat/spec-002-cancelar`, CA-1 a CA-7 com teste; CA-8 na branch `feat/card-a-secretaria`, com teste), depois do CA-2 da SPEC-001 · decisões propostas pelo agente e **confirmadas pelo aluno em 18/12/2026** (resposta "faça" ao resumo que pedia essa confirmação)
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -28,9 +28,12 @@ Ordem das verificações: 400 (sem responsavel) → 404 (id) → 403 (outra pess
 - **CA-6** · Dado uma reserva já cancelada, quando a dona pede o cancelamento de novo, então recebe 409 com uma mensagem que contém "cancelada".
 - **CA-7** · Dado um pedido sem `responsavel` (ausente, vazio, só espaços ou que não é texto, como `123`), quando peço o cancelamento, então recebo 400
   com uma mensagem que contém "responsavel".
+- **CA-8** · Dado uma reserva ativa de prof.ana que ainda não começou, quando o pedido vem com `responsavel: "secretaria"`,
+  então recebe 200 com `situacao: "cancelada"`. A secretaria segue os mesmos 409 (já cancelada, já começou). Só o texto exato
+  `secretaria` vale (`Secretaria` recebe 403). *(Regra dada pelo desafio médio da aula 4; os detalhes (mesmos 409, texto exato) foram decididos pelo agente, dentro do "faça" do aluno para os desafios.)* **Implementado** em `cancelarReserva` (`src/reservas.js`), testes `CA-8 (SPEC-002)` em `test/reservas.test.js` e `test/app.test.js`.
 
 ## Fora de escopo
-Cancelamento pela secretaria ou por outros papéis, login de verdade, desfazer cancelamento, motivo do cancelamento,
+Outros papéis além da secretaria, login de verdade, desfazer cancelamento, motivo do cancelamento,
 cancelamento em lote ou de série recorrente, notificação por e-mail, auditoria de quem cancelou e quando.
 
 ## Riscos e perguntas
