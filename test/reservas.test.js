@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, cancelarReserva } from '../src/reservas.js';
+import { criarReserva, cancelarReserva, listarReservas } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -197,4 +197,45 @@ test('CA-3: a mensagem de reserva no passado diz a hora atual e o que fazer', ()
   const r = criarReserva([], pedido({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T09:00:00-03:00' }), AGORA);
   assert.match(r.erro, /agora são 08:00/);
   assert.match(r.erro, /Escolha um início a partir/);
+});
+
+// Desafios médio e difícil da aula 1: CA-4 (filtro por sala) e CA-5 (duração máxima).
+test('CA-4: filtro por sala devolve só as reservas daquela sala', () => {
+  const todas = [{ ...ocupada[0] }, { ...ocupada[0], id: 2, sala: 'auditorio' }];
+  const r = listarReservas(todas, { sala: 'lab-1' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.reservas.map((x) => x.id), [1]);
+});
+
+test('CA-4: sem filtro (ou com ?sala= vazio) devolve todas', () => {
+  const todas = [{ ...ocupada[0] }, { ...ocupada[0], id: 2, sala: 'auditorio' }];
+  assert.equal(listarReservas(todas, {}).reservas.length, 2);
+  assert.equal(listarReservas(todas, { sala: '' }).reservas.length, 2);
+});
+
+test('CA-4: sala que não existe no filtro devolve 404 citando a sala; sala sem reservas dá []', () => {
+  const r = listarReservas([], { sala: 'lab-9' });
+  assert.equal(r.status, 404);
+  assert.match(r.erro, /lab-9/);
+  assert.match(r.erro, /GET \/salas/);
+  assert.deepEqual(listarReservas([], { sala: 'lab-2' }), { status: 200, reservas: [] });
+});
+
+test('CA-5: reserva com mais de 4 horas (14h às 18h01) devolve 400 citando o limite', () => {
+  const r = criarReserva([], pedido({ fim: '2026-12-01T18:01:00-03:00' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /4 horas/);
+});
+
+test('CA-5: reserva de exatamente 4 horas é aceita; 22h às 01h (3 h) também', () => {
+  assert.equal(criarReserva([], pedido({ fim: '2026-12-01T18:00:00-03:00' }), AGORA).status, 201);
+  assert.equal(criarReserva([], pedido({ inicio: '2026-12-01T22:00:00-03:00', fim: '2026-12-02T01:00:00-03:00' }), AGORA).status, 201);
+});
+
+test('CA-5: longa demais e no passado, ou longa demais e em conflito, recebe a mensagem das 4 horas', () => {
+  const noPassado = criarReserva([], pedido({ inicio: '2026-12-01T01:00:00-03:00', fim: '2026-12-01T07:00:00-03:00' }), AGORA);
+  assert.match(noPassado.erro, /4 horas/);
+  const emConflito = criarReserva(ocupada, pedido({ inicio: '2026-12-01T13:00:00-03:00', fim: '2026-12-01T19:00:00-03:00' }), AGORA);
+  assert.equal(emConflito.status, 400);
+  assert.match(emConflito.erro, /4 horas/);
 });

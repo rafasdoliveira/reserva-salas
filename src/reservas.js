@@ -4,6 +4,7 @@
 import { salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
+const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
 
 // Hora no fuso da faculdade, para as mensagens (skill mensagem-de-erro): "14:00", nunca ISO com Z.
 const hora = (iso) =>
@@ -28,6 +29,10 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   }
   if (fim <= inicio) return { status: 400, erro: 'O fim precisa ser depois do início' };
 
+  // CA-5 (SPEC-001): o limite é "mais de 4 h", por isso > e não >=; vem antes do passado e do conflito (ordem da SPEC).
+  if (fim - inicio > DURACAO_MAXIMA_MS) {
+    return { status: 400, erro: 'A reserva passa de 4 horas, o limite por reserva. Encurte o horário ou faça duas reservas.' };
+  }
   // CA-3 (SPEC-001): começar exatamente agora não é passado, por isso < e não <=.
   if (inicio < agora) {
     return { status: 400, erro: `Não é possível reservar no passado: agora são ${hora(agora)}. Escolha um início a partir desse horário.` };
@@ -97,4 +102,14 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
 
   // CA-1 (SPEC-002): função pura; devolve uma cópia e o app.js troca na lista (a reserva fica no histórico).
   return { status: 200, reserva: { ...reserva, situacao: 'cancelada' } };
+}
+
+// CA-4 (SPEC-001): lista de reservas, com filtro opcional por sala.
+// ?sala= vazio é o mesmo que sem filtro; sala inexistente é 404, para o erro de digitação aparecer.
+export function listarReservas(reservas, filtro = {}) {
+  if (!filtro.sala) return { status: 200, reservas };
+  if (!salaExiste(filtro.sala)) {
+    return { status: 404, erro: `Sala não encontrada: ${filtro.sala}. Confira as salas em GET /salas.` };
+  }
+  return { status: 200, reservas: reservas.filter((r) => r.sala === filtro.sala) };
 }
