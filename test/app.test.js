@@ -98,3 +98,25 @@ test('CA-2: POST /reservas em horário ocupado devolve 409 pela API, citando a s
   assert.equal(segunda.status, 409);
   assert.match((await segunda.json()).erro, /lab-1 já está reservada/);
 });
+
+// ---------- SPEC-003 · Agenda do dia (ponta a ponta) ----------
+// Dia 09/12 é só destes testes (o servidor é compartilhado); compara com o que o POST devolveu.
+test('CA-1 (SPEC-003): HTTP, GET /agenda?data=2026-12-09 devolve 200 com as 3 salas na ordem de GET /salas, no formato do Contrato', async () => {
+  const lab1 = await (await enviar('/reservas', { sala: 'lab-1', inicio: '2026-12-09T14:00:00-03:00', fim: '2026-12-09T16:00:00-03:00', responsavel: 'prof.ana' })).json();
+  const auditorio = await (await enviar('/reservas', { sala: 'auditorio', inicio: '2026-12-09T09:00:00-03:00', fim: '2026-12-09T11:00:00-03:00', responsavel: 'prof.bruno' })).json();
+  const resp = await fetch(`${base}/agenda?data=2026-12-09`);
+  assert.equal(resp.status, 200);
+  const salas = (await (await fetch(`${base}/salas`)).json()).map((s) => s.id);
+  assert.deepEqual(await resp.json(), salas.map((sala) => ({
+    sala,
+    reservas: sala === 'lab-1' ? [lab1] : sala === 'auditorio' ? [auditorio] : [],
+  })));
+});
+
+test('CA-3 (SPEC-003): HTTP, GET /agenda sem data (ou com ?data= vazio) devolve 400 citando AAAA-MM-DD', async () => {
+  for (const caminho of ['/agenda', '/agenda?data=', '/agenda?data=01/12/2026']) {
+    const resp = await fetch(`${base}${caminho}`);
+    assert.equal(resp.status, 400, caminho);
+    assert.match((await resp.json()).erro, /AAAA-MM-DD/);
+  }
+});

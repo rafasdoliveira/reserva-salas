@@ -1,7 +1,7 @@
 // Camada HTTP: só traduz requisição em chamada de função e resultado em resposta.
 // A regra de negócio mora em reservas.js.
 import { SALAS } from './salas.js';
-import { criarReserva, cancelarReserva, listarReservas } from './reservas.js';
+import { criarReserva, cancelarReserva, listarReservas, agendaDoDia } from './reservas.js';
 
 export function criarApp({ agora = () => new Date() } = {}) {
   const reservas = [];
@@ -13,6 +13,11 @@ export function criarApp({ agora = () => new Date() } = {}) {
       if (req.method === 'GET' && url.pathname === '/reservas') {
         const resultado = listarReservas(reservas, { sala: url.searchParams.get('sala') });
         return responder(res, resultado.status, resultado.reservas ?? { erro: resultado.erro });
+      }
+      // SPEC-003: ?data= ausente vira null e a regra responde 400 (agendaDoDia não lança exceção).
+      if (req.method === 'GET' && url.pathname === '/agenda') {
+        const resultado = agendaDoDia(reservas, url.searchParams.get('data'));
+        return responder(res, resultado.status, resultado.agenda ?? { erro: resultado.erro });
       }
       if (req.method === 'POST' && url.pathname === '/reservas') {
         const pedido = await lerJson(req);
