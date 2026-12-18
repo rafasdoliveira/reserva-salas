@@ -287,3 +287,11 @@ test('CA-1 (SPEC-003): agenda de 01/12 traz as 3 salas na ordem de GET /salas, r
     { sala: 'auditorio', reservas: [auditorioAs09] },
   ]);
 });
+
+test('CA-2 (SPEC-003): reserva cancelada em 01/12 não aparece na agenda; reserva sem situacao aparece (conta como ativa)', () => {
+  const cancelada = reservaEm(1, 'lab-2', '2026-12-01T17:00:00.000Z', '2026-12-01T19:00:00.000Z', { situacao: 'cancelada' });
+  const { situacao, ...semSituacao } = reservaEm(2, 'lab-2', '2026-12-01T13:00:00.000Z', '2026-12-01T14:00:00.000Z');
+  const r = agendaDoDia([cancelada, semSituacao], '2026-12-01');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.agenda.find((s) => s.sala === 'lab-2').reservas, [semSituacao]);
+});

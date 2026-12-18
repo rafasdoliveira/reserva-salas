@@ -144,7 +144,8 @@ export function agendaDoDia(reservas, data) {
   const agenda = SALAS.map(({ id }) => ({
     sala: id,
     reservas: reservas
-      .filter((r) => r.sala === id)
+      // CA-2 (SPEC-003): !== 'cancelada' (e não === 'ativa'), para reserva sem o campo continuar aparecendo (como na SPEC-002).
+      .filter((r) => r.situacao !== 'cancelada' && r.sala === id)
       .sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || a.id - b.id),
   }));
   return { status: 200, agenda };
