@@ -113,3 +113,14 @@ test('CA-4 (SPEC-002): id que não é só dígitos (abc, 1abc, 1.0, " 1") devolv
     assert.ok(r.erro.includes(`Reserva ${id} não encontrada`), r.erro);
   }
 });
+
+test('CA-3 (SPEC-002): outra pessoa (prof.bruno) cancelar a reserva de prof.ana devolve 403 citando prof.ana', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'prof.bruno' }, AGORA);
+  assert.equal(r.status, 403);
+  assert.match(r.erro, /prof\.ana/);
+});
+
+test('CA-3 (SPEC-002): a comparação é exata, Prof.Ana não é prof.ana (403)', () => {
+  const r = cancelarReserva(daAna(), '1', { responsavel: 'Prof.Ana' }, AGORA);
+  assert.equal(r.status, 403);
+});

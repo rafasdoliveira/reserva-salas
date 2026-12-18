@@ -70,4 +70,12 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
   // CA-4 (SPEC-002): só id formado só por dígitos é procurado; Number(' 1') e Number('1.0') dariam 1, por isso a regex antes.
   const reserva = /^\d+$/.test(id) ? reservas.find((r) => r.id === Number(id)) : undefined;
   if (!reserva) return { status: 404, erro: `Reserva ${id} não encontrada. Confira o id em GET /reservas.` };
+
+  // CA-3 (SPEC-002): comparação exata, sem trim nem maiúsculas (Prof.Ana não é prof.ana).
+  if (responsavel !== reserva.responsavel) {
+    return {
+      status: 403,
+      erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
+    };
+  }
 }
