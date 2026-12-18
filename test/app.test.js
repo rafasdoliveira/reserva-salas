@@ -37,3 +37,47 @@ test('JSON inválido devolve 400', async () => {
   const resp = await fetch(`${base}/reservas`, { method: 'POST', body: '{isso não é json' });
   assert.equal(resp.status, 400);
 });
+
+// ---------- SPEC-002 · Cancelar reserva (ponta a ponta) ----------
+// O servidor é compartilhado: cada teste cria a própria reserva no lab-2, num dia só dele, e usa o id devolvido.
+const enviar = (caminho, corpo) =>
+  fetch(`${base}${caminho}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+
+async function reservarLab2(dia) {
+  const resp = await enviar('/reservas', {
+    sala: 'lab-2', inicio: `2026-12-${dia}T14:00:00-03:00`, fim: `2026-12-${dia}T16:00:00-03:00`, responsavel: 'prof.ana',
+  });
+  assert.equal(resp.status, 201);
+  return (await resp.json()).id;
+}
+
+test('CA-1 (SPEC-002): POST /reservas/:id/cancelar pela dona devolve 200 e GET /reservas mostra a reserva cancelada', async () => {
+  const id = await reservarLab2('03');
+  const resp = await enviar(`/reservas/${id}/cancelar`, { responsavel: 'prof.ana' });
+  assert.equal(resp.status, 200);
+  assert.equal((await resp.json()).situacao, 'cancelada');
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.equal(lista.find((r) => r.id === id)?.situacao, 'cancelada');
+});
+
+test('CA-3 (SPEC-002): HTTP, outra pessoa recebe 403 citando prof.ana e a reserva continua ativa', async () => {
+  const id = await reservarLab2('04');
+  const resp = await enviar(`/reservas/${id}/cancelar`, { responsavel: 'prof.bruno' });
+  assert.equal(resp.status, 403);
+  assert.match((await resp.json()).erro, /prof\.ana/);
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.equal(lista.find((r) => r.id === id)?.situacao, 'ativa');
+});
+
+test('CA-4 (SPEC-002): HTTP, cancelar /reservas/abc/cancelar devolve 404 citando o id (e não "Rota não encontrada")', async () => {
+  const resp = await enviar('/reservas/abc/cancelar', { responsavel: 'prof.ana' });
+  assert.equal(resp.status, 404);
+  assert.match((await resp.json()).erro, /Reserva abc não encontrada/);
+});
+
+test('CA-7 (SPEC-002): HTTP, responsavel que não é texto (123) devolve 400 citando responsavel', async () => {
+  const id = await reservarLab2('07');
+  const resp = await enviar(`/reservas/${id}/cancelar`, { responsavel: 123 });
+  assert.equal(resp.status, 400);
+  assert.match((await resp.json()).erro, /responsavel/);
+});

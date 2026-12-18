@@ -1,7 +1,7 @@
 // Camada HTTP: só traduz requisição em chamada de função e resultado em resposta.
 // A regra de negócio mora em reservas.js.
 import { SALAS } from './salas.js';
-import { criarReserva } from './reservas.js';
+import { criarReserva, cancelarReserva } from './reservas.js';
 
 export function criarApp({ agora = () => new Date() } = {}) {
   const reservas = [];
@@ -15,6 +15,14 @@ export function criarApp({ agora = () => new Date() } = {}) {
         const pedido = await lerJson(req);
         const resultado = criarReserva(reservas, pedido, agora());
         if (resultado.reserva) reservas.push(resultado.reserva);
+        return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
+      }
+      // SPEC-002: qualquer id (até "abc") chega à regra, para o 404 citar o id e não "Rota não encontrada".
+      const cancelar = url.pathname.match(/^\/reservas\/([^/]+)\/cancelar$/);
+      if (req.method === 'POST' && cancelar) {
+        const pedido = await lerJson(req);
+        const resultado = cancelarReserva(reservas, decodeURIComponent(cancelar[1]), pedido, agora());
+        if (resultado.reserva) reservas[reservas.findIndex((r) => r.id === resultado.reserva.id)] = resultado.reserva;
         return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
       }
       return responder(res, 404, { erro: 'Rota não encontrada' });
