@@ -124,3 +124,37 @@ test('CA-3 (SPEC-002): a comparação é exata, Prof.Ana não é prof.ana (403)'
   const r = cancelarReserva(daAna(), '1', { responsavel: 'Prof.Ana' }, AGORA);
   assert.equal(r.status, 403);
 });
+
+// Reserva de prof.ana no lab-1 que começa em `inicio` e termina às 10h.
+const daAnaComecando = (inicio, situacao = 'ativa') => [
+  { id: 1, sala: 'lab-1', inicio: new Date(inicio).toISOString(), fim: '2026-12-01T13:00:00.000Z', responsavel: 'prof.ana', situacao },
+];
+
+test('CA-6 (SPEC-002): cancelar uma reserva já cancelada devolve 409 com "cancelada"', () => {
+  const r = cancelarReserva([{ ...daAna()[0], situacao: 'cancelada' }], '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /cancelada/);
+});
+
+test('CA-6 (SPEC-002): já cancelada e já começada, vale "cancelada" (verificada antes do horário)', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T07:00:00-03:00', 'cancelada'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /cancelada/);
+});
+
+test('CA-5 (SPEC-002): reserva que começa exatamente agora conta como começada (409 com "começou")', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T08:00:00-03:00'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /começou/);
+});
+
+test('CA-5 (SPEC-002): reserva que começou antes de agora devolve 409 com "começou"', () => {
+  const r = cancelarReserva(daAnaComecando('2026-12-01T07:00:00-03:00'), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /começou/);
+});
+
+test('CA-5 (SPEC-002): reserva que começa 1 ms depois de agora ainda pode ser cancelada (200)', () => {
+  const r = cancelarReserva(daAnaComecando(AGORA.getTime() + 1), '1', { responsavel: 'prof.ana' }, AGORA);
+  assert.equal(r.status, 200);
+});

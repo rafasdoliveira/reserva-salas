@@ -78,4 +78,18 @@ export function cancelarReserva(reservas, id, pedido, agora = new Date()) {
       erro: `A reserva ${id} é de ${reserva.responsavel}, e só quem fez a reserva pode cancelá-la. Peça a ${reserva.responsavel} para cancelar.`,
     };
   }
+
+  // CA-6 (SPEC-002): verificada antes do horário, para "já cancelada" valer mesmo se a reserva já começou.
+  if (reserva.situacao === 'cancelada') {
+    return { status: 409, erro: `A reserva ${id} já está cancelada. Não é preciso cancelar de novo; confira em GET /reservas.` };
+  }
+  // CA-5 (SPEC-002): começar exatamente agora conta como começada, por isso <= (o inverso do < do CA-3 da SPEC-001).
+  if (new Date(reserva.inicio) <= agora) {
+    return {
+      status: 409,
+      erro: `A reserva ${id} já começou às ${hora(reserva.inicio)} e não pode mais ser cancelada. Só dá para cancelar antes do início.`,
+    };
+  }
+
+  return { status: 200 };
 }
