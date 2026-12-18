@@ -141,11 +141,16 @@ export function agendaDoDia(reservas, data) {
   }
   // CA-1 (SPEC-003): todas as salas na ordem de SALAS (a de GET /salas), mesmo sem reserva ([]);
   // ordem por início e, no empate, por id, para a lista sair igual toda vez.
+  // CA-4 (SPEC-003): o dia é no fuso da faculdade, [dataT00:00-03:00, +24 h), e não em UTC (22h de 01/12 é 01h de 02/12 em Z).
+  // A reserva entra no dia em que começa; < no fim, por isso a que começa à 00h é do dia seguinte.
+  const comeco = new Date(`${data}T00:00:00-03:00`);
+  const fimDoDia = new Date(comeco.getTime() + 24 * 60 * 60 * 1000);
+  const doDia = (r) => comeco <= new Date(r.inicio) && new Date(r.inicio) < fimDoDia;
   const agenda = SALAS.map(({ id }) => ({
     sala: id,
     reservas: reservas
       // CA-2 (SPEC-003): !== 'cancelada' (e não === 'ativa'), para reserva sem o campo continuar aparecendo (como na SPEC-002).
-      .filter((r) => r.situacao !== 'cancelada' && r.sala === id)
+      .filter((r) => r.situacao !== 'cancelada' && r.sala === id && doDia(r))
       .sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || a.id - b.id),
   }));
   return { status: 200, agenda };

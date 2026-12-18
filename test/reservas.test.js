@@ -295,3 +295,13 @@ test('CA-2 (SPEC-003): reserva cancelada em 01/12 não aparece na agenda; reserv
   assert.equal(r.status, 200);
   assert.deepEqual(r.agenda.find((s) => s.sala === 'lab-2').reservas, [semSituacao]);
 });
+
+test('CA-4 (SPEC-003): reserva das 22h às 23h (-03:00) de 01/12, já 02/12 em UTC, aparece em 01/12 e não em 02/12', () => {
+  // Dado: 22h–23h de 01/12 no fuso da faculdade; e uma que começa exatamente à 00h de 02/12 (borda do fim do dia).
+  const as22 = reservaEm(1, 'lab-1', '2026-12-02T01:00:00.000Z', '2026-12-02T02:00:00.000Z');
+  const meiaNoite = reservaEm(2, 'lab-1', '2026-12-02T03:00:00.000Z', '2026-12-02T04:00:00.000Z');
+  const lab1 = (data) => agendaDoDia([as22, meiaNoite], data).agenda.find((s) => s.sala === 'lab-1').reservas;
+  // Então: o dia é [dataT00:00-03:00, +24 h), por isso < no fim (00h de 02/12 já é 02/12).
+  assert.deepEqual(lab1('2026-12-01'), [as22]);
+  assert.deepEqual(lab1('2026-12-02'), [meiaNoite]);
+});
