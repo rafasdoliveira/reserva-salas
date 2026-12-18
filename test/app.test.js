@@ -89,3 +89,12 @@ test('CA-4: GET /reservas?sala=lab-9 devolve 404 e ?sala=auditorio deixa de fora
   assert.ok(lista.length >= 1);
   assert.ok(lista.every((r) => r.sala === 'auditorio'));
 });
+
+test('CA-2: POST /reservas em horário ocupado devolve 409 pela API, citando a sala', async () => {
+  const corpo = (responsavel) => JSON.stringify({ sala: 'lab-1', inicio: '2026-12-10T14:00:00-03:00', fim: '2026-12-10T16:00:00-03:00', responsavel });
+  const primeira = await fetch(`${base}/reservas`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: corpo('prof.ana') });
+  assert.equal(primeira.status, 201);
+  const segunda = await fetch(`${base}/reservas`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: corpo('prof.bruno') });
+  assert.equal(segunda.status, 409);
+  assert.match((await segunda.json()).erro, /lab-1 já está reservada/);
+});
