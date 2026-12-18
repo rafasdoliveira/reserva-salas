@@ -47,6 +47,7 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
     inicio: inicio.toISOString(),
     fim: fim.toISOString(),
     responsavel: pedido.responsavel,
+    situacao: 'ativa', // SPEC-002: reserva nova nasce ativa; o cancelamento troca para 'cancelada'.
   };
   return { status: 201, reserva };
 }

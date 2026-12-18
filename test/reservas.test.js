@@ -69,3 +69,11 @@ test('CA-2: outra sala no mesmo horário não é conflito', () => {
   const r = criarReserva(ocupada, pedido({ sala: 'lab-2' }), AGORA);
   assert.equal(r.status, 201);
 });
+
+// ---------- SPEC-002 · Cancelar reserva ----------
+
+test('Contrato (SPEC-002): reserva nova nasce com situacao "ativa"', () => {
+  const r = criarReserva([], pedido(), AGORA);
+  assert.equal(r.status, 201);
+  assert.equal(r.reserva.situacao, 'ativa');
+});
