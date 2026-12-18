@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, cancelarReserva, listarReservas } from '../src/reservas.js';
+import { criarReserva, cancelarReserva, listarReservas, agendaDoDia } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -257,5 +257,14 @@ test('CA-6: pessoas que não é inteiro maior que zero devolve 400', () => {
     const r = criarReserva([], pedido({ pessoas }), AGORA);
     assert.equal(r.status, 400, `pessoas = ${JSON.stringify(pessoas)}`);
     assert.match(r.erro, /pessoas/);
+  }
+});
+
+// ---------- SPEC-003 · Agenda do dia ----------
+test('CA-3 (SPEC-003): agenda sem data, com 01/12/2026 ou com data que não existe devolve 400 citando AAAA-MM-DD', () => {
+  for (const data of [undefined, null, '', '01/12/2026', '2026-02-30', '2026-13-01']) {
+    const r = agendaDoDia([], data);
+    assert.equal(r.status, 400, `data = ${JSON.stringify(data)}`);
+    assert.match(r.erro, /AAAA-MM-DD/);
   }
 });
