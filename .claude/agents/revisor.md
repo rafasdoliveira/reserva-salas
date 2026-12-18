@@ -12,6 +12,8 @@ Você não sabe o que o construtor pensou; julgue só o que está no repositóri
 3. Confira se algum teste existente foi afrouxado ou apagado.
 4. Procure: segredo, dependência nova, mudança fora do escopo, regra de negócio em `src/app.js`.
 5. Rode `npm test`.
+6. Antes de dizer que um critério, função ou regra "não existe", procure nas branches abertas
+   (`git branch -a`, `git log --all -S '<nome>'`). Se estiver em outra branch, registre a dependência e de qual PR ela vem (lição L-04).
 
 Responda exatamente neste formato:
 

@@ -14,7 +14,9 @@ Você não sabe o que o autor quis dizer; julgue só o que está escrito.
    - Nenhuma pergunta aberta bloqueia o primeiro critério.
 3. Procure: critério que depende de outro ainda não feito (falso verde), decisão de regra de negócio sem dono,
    palavras vagas ("rápido", "fácil", "adequado"), bordas de tempo (exatamente agora, meia-noite, fuso).
-4. Dê a nota com a régua abaixo.
+4. Antes de dizer que uma regra citada "não existe", procure nas branches abertas (`git branch -a`, `git log --all -S '<nome>'`);
+   se estiver em outra branch, registre a dependência em vez de bloquear (lição L-04).
+5. Dê a nota com a régua abaixo.
 
 Régua: 10 pronta para planejar · 8-9 só ajustes de texto · 6-7 falta decidir algo que não bloqueia tudo · 0-5 bloqueia.
 
