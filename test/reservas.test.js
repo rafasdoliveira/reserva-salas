@@ -370,3 +370,16 @@ test('CA-1 (SPEC-004): lab-1 livre, 4 semanas desde 01/12 devolve 201 com 01, 08
   assert.equal(r.serie, 2);
   assert.deepEqual(existentes, copia);
 });
+
+test('CA-2 (SPEC-004): lab-1 ocupado em 15/12 das 15h às 17h devolve 409 citando 15/12/2026 e nenhuma reserva é criada', () => {
+  // Dado: 15h–17h (-03:00) de 15/12 é 18h–20h em Z; sobrepõe só a 3ª semana.
+  const existentes = [{ id: 1, sala: 'lab-1', inicio: '2026-12-15T18:00:00.000Z', fim: '2026-12-15T20:00:00.000Z', responsavel: 'prof.bruno', situacao: 'ativa' }];
+  const copia = structuredClone(existentes);
+  // Quando
+  const r = criarSerieSemanal(existentes, serie(), AGORA);
+  // Então: tudo ou nada, e a mensagem diz qual semana conflitou (e o horário ocupado, como na SPEC-001).
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /^Em 15\/12\/2026, a sala lab-1 já está reservada das 15:00 às 17:00/);
+  assert.equal(r.reservas, undefined);
+  assert.deepEqual(existentes, copia);
+});

@@ -12,6 +12,9 @@ const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 const hora = (iso) =>
   new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Fortaleza', hour: '2-digit', minute: '2-digit' });
 
+// Data no fuso da faculdade, para as mensagens (SPEC-004): "15/12/2026".
+const data = (iso) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Fortaleza' });
+
 /**
  * Tenta criar uma reserva.
  * @param {Array} reservas  reservas que já existem
@@ -182,6 +185,12 @@ export function criarSerieSemanal(reservas, pedido, agora = new Date()) {
     const desloca = (data) => new Date(data.getTime() + i * SEMANA_MS).toISOString();
     const ocorrencia = { ...pedido, inicio: desloca(inicio), fim: desloca(fim) };
     const r = criarReserva([...reservas, ...criadas], ocorrencia, agora);
+    // CA-2 (SPEC-004): tudo ou nada; o 1º erro volta e nada é criado. Só o 409 ganha a data, para dizer qual semana
+    // conflitou; os 400/404 (campos, sala, datas, 4 h, passado) passam como vêm, porque valem para a série toda.
+    if (r.status !== 201) {
+      if (r.status !== 409) return r;
+      return { status: 409, erro: `Em ${data(ocorrencia.inicio)}, ${r.erro[0].toLowerCase()}${r.erro.slice(1)}` };
+    }
     criadas.push(r.reserva);
   }
   // `serie` é o id da 1ª reserva (decisão da SPEC-004): sem contador novo, e aparece em GET /reservas.
