@@ -1,6 +1,6 @@
 # SPEC-003 · Consultar a agenda do dia, separada por sala
 
-- **Situação:** aprovada pelo agente, por delegação do aluno (crítica 6/10 → decisões abaixo) · implementação no desafio difícil da aula 4
+- **Situação:** implementada (PR #10, desafio difícil da aula 4) · decisões propostas pelo agente e confirmadas pelo aluno em 18/12/2026 ("Resolva, tome as decisões e finalize")
 - **Dono:** secretaria
 
 ## Problema
@@ -31,4 +31,4 @@ Decididas pelo agente, por delegação do aluno, depois da crítica (`docs/revis
 - **O dia é no fuso da faculdade:** `[dataT00:00:00-03:00, +24 h)`. Por isso o CA-4, que um teste com reservas à tarde não provaria.
 - **Uma reserva entra no dia em que começa.** A que atravessa a meia-noite aparece só no primeiro dia.
 - Empate de início: ordem de `id`. Reserva sem `situacao` conta como ativa (como na SPEC-002).
-- **`?data=` vazio conta como "sem data" (400, CA-3).** *Decisão do agente na implementação, pendente de confirmação humana.*
+- **`?data=` vazio conta como "sem data" (400, CA-3).** *Proposta pelo agente; confirmada pelo aluno em 18/12/2026.*
