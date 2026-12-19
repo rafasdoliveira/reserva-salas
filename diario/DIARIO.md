@@ -153,3 +153,42 @@ Quem não registra o erro, repete o erro.
 
 **O que faríamos diferente:**
 - Mesclar o PR de que outro card depende antes de abrir o segundo card, ou anotar a dependência no PR.
+
+## Entrada 5 · Aula 5 · 2026-12-18
+
+**O que pedimos ao agente (os 3 prompts mais importantes, copiados):**
+1. O aluno: "Resolva, tome as decisões e finalize" (delegação expressa das decisões pendentes).
+2. Ao planejador: "Use o planejador na SPEC-004 [...] Atenção ao conflito entre ocorrências da própria série [...] e ao formato da data no 409 (15/12/2026, fuso -03:00)."
+3. Ao construtor: "Implemente o plano aprovado em docs/planos/SPEC-004-plano.md [...] crie antes o esqueleto exportado que devolve resultado neutro".
+
+**Desafio final (PR #12):** a SPEC-004 (reserva semanal), o único desafio que ainda não tinha código, entregue pelo fluxo completo: decisões → planejador → construtor → revisor → PR → CI. Também foi fechada a pendência do Lab 4 (id `%E0` na rota de cancelar, PR #13).
+
+**3 acertos do agente:**
+- O construtor achou um defeito fora do plano: série sem `inicio` lançava `RangeError` e a API respondia "JSON inválido". Ele corrigiu com teste próprio (`assert.doesNotThrow`).
+- A L-02 pegou o próprio construtor: o primeiro vermelho do CA-2 foi `TypeError`; ele ajustou o esqueleto e mostrou o vermelho de asserção (`201 !== 409`).
+- O revisor conferiu que os 60 testes da `main` continuavam todos na branch (71 = 60 + 11) e sugeriu o teste da borda 4 (feriado), que entrou.
+
+**Erros do agente (com evidência):**
+- O construtor deixou o campo `semanas` passar para `criarReserva` nas ocorrências (achado do revisor em `src/reservas.js`). Hoje é ignorado; fica registrado.
+- O custo em US$ continua sem medição: a sessão do agente não tem `/cost`, e o CI não tem `ANTHROPIC_API_KEY`. O que dá para medir são os **tokens dos subagentes**, que vêm no relatório de cada um (tabela abaixo). A sessão principal não está incluída.
+
+**O que nós decidimos (e o agente não podia decidir):**
+- Com o "tome as decisões" do aluno, o agente decidiu e registrou na SPEC-004: tudo ou nada, limite de 20 semanas fixado pela coordenação, `serie` = id da 1ª reserva, `semanas` validado primeiro, só o 409 ganha a data. Também confirmou `?data=` vazio → 400 na SPEC-003. Cada decisão diz, na SPEC, que foi delegada.
+
+**Custo e tempo (tokens dos subagentes):**
+
+| Etapa | Subagentes | Tokens |
+|---|---|---|
+| Lab 1 | revisor | 53.163 |
+| Lab 2 | crítica 1, crítica 2, planejador | 175.266 |
+| Lab 4 | construtor, revisor | 162.791 |
+| Desafios aula 1 | crítico do CA-4/CA-5 | 55.421 |
+| Desafios aula 2 | `critico` nas SPEC-003/004 | 61.828 |
+| Desafios aula 4 (cards A e B) | 2 planejadores, 2 construtores, 2 revisores | 411.473 |
+| Aula 5 (SPEC-004) | planejador, construtor, revisor | 216.243 |
+| **Total** | **17 subagentes** | **1.136.185** |
+
+O construtor é sempre o mais caro (79 mil a 96 mil tokens); revisor e crítico ficam entre 52 mil e 68 mil. Quase metade do custo de um card é o contexto que cada subagente lê do zero (AGENTS.md, SPEC, `src/`, testes): é o preço do contexto separado, que pegou erros que o construtor não viu.
+
+**O que faríamos diferente:**
+- Ligar a revisão por IA no CI com chave e limite de gasto desde o Lab 3, para ter custo em US$ por PR, e rodar `/cost` numa sessão do aluno no fim de cada aula.
