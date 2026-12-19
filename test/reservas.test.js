@@ -354,3 +354,19 @@ test('CA-3 (SPEC-004), borda 1: exatamente 20 semanas é aceito (201), o limite 
   const r = criarSerieSemanal([], serie({ semanas: 20 }), AGORA);
   assert.equal(r.status, 201);
 });
+
+test('CA-1 (SPEC-004): lab-1 livre, 4 semanas desde 01/12 devolve 201 com 01, 08, 15 e 22/12, ativas e com o mesmo serie', () => {
+  // Dado: uma reserva de outra sala já existe (ids continuam dela) e o array recebido não pode mudar.
+  const existentes = [{ id: 1, sala: 'lab-2', inicio: '2026-12-01T17:00:00.000Z', fim: '2026-12-01T19:00:00.000Z', responsavel: 'prof.bruno', situacao: 'ativa' }];
+  const copia = structuredClone(existentes);
+  // Quando
+  const r = criarSerieSemanal(existentes, serie(), AGORA);
+  // Então: 14h–16h (-03:00) é 17h–19h em Z, toda terça; ids seguintes (2 a 5); serie é o id da 1ª.
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.reservas, ['01', '08', '15', '22'].map((dia, i) => ({
+    id: i + 2, sala: 'lab-1', inicio: `2026-12-${dia}T17:00:00.000Z`, fim: `2026-12-${dia}T19:00:00.000Z`,
+    responsavel: 'prof.ana', situacao: 'ativa', serie: 2,
+  })));
+  assert.equal(r.serie, 2);
+  assert.deepEqual(existentes, copia);
+});

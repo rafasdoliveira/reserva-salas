@@ -6,6 +6,7 @@ import { SALAS, salaExiste } from './salas.js';
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
 const SEMANAS_MAXIMAS = 20; // SPEC-004: limite da coordenação.
+const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Hora no fuso da faculdade, para as mensagens (skill mensagem-de-erro): "14:00", nunca ISO com Z.
 const hora = (iso) =>
@@ -171,5 +172,19 @@ export function criarSerieSemanal(reservas, pedido, agora = new Date()) {
     const oQue = semanas === undefined ? 'Faltou o campo semanas.' : `O valor ${JSON.stringify(semanas)} não serve para semanas.`;
     return { status: 400, erro: `${oQue} A série vai de 1 a 20 semanas: informe um número inteiro, ex.: "semanas": 16.` };
   }
-  return { status: 201, serie: null, reservas: [] };
+  // CA-1 (SPEC-004): cada ocorrência passa por criarReserva (regras da SPEC-001 sem cópia), num array de trabalho
+  // ([...reservas, ...criadas]) para os ids saírem seguidos e o array recebido ficar intacto. Soma de 7 dias em ms:
+  // o fuso da faculdade (-03:00) não tem horário de verão (fora de escopo), então a hora não escorrega.
+  const inicio = new Date(pedido.inicio);
+  const fim = new Date(pedido.fim);
+  const criadas = [];
+  for (let i = 0; i < semanas; i++) {
+    const desloca = (data) => new Date(data.getTime() + i * SEMANA_MS).toISOString();
+    const ocorrencia = { ...pedido, inicio: desloca(inicio), fim: desloca(fim) };
+    const r = criarReserva([...reservas, ...criadas], ocorrencia, agora);
+    criadas.push(r.reserva);
+  }
+  // `serie` é o id da 1ª reserva (decisão da SPEC-004): sem contador novo, e aparece em GET /reservas.
+  const serie = criadas[0].id;
+  return { status: 201, serie, reservas: criadas.map((reserva) => ({ ...reserva, serie })) };
 }
