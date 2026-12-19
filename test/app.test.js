@@ -156,3 +156,10 @@ test('CA-2 (SPEC-004): HTTP, lab-1 ocupado em 19/01/2027 devolve 409 citando 19/
   assert.match((await resp.json()).erro, /19\/01\/2027/);
   assert.deepEqual(await (await fetch(`${base}/reservas`)).json(), antes);
 });
+
+// Pendência do Lab 4 (revisor e construtor): id com % malformado lançava URIError e virava "JSON inválido".
+test('CA-4 (SPEC-002): HTTP, POST /reservas/%E0/cancelar devolve 404 citando o id, e não "JSON inválido"', async () => {
+  const resp = await enviar('/reservas/%E0/cancelar', { responsavel: 'prof.ana' });
+  assert.equal(resp.status, 404);
+  assert.match((await resp.json()).erro, /não encontrada/);
+});

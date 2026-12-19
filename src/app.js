@@ -36,7 +36,7 @@ export function criarApp({ agora = () => new Date() } = {}) {
       const cancelar = url.pathname.match(/^\/reservas\/([^/]+)\/cancelar$/);
       if (req.method === 'POST' && cancelar) {
         const pedido = await lerJson(req);
-        const resultado = cancelarReserva(reservas, decodeURIComponent(cancelar[1]), pedido, agora());
+        const resultado = cancelarReserva(reservas, decodificar(cancelar[1]), pedido, agora());
         if (resultado.reserva) reservas[reservas.findIndex((r) => r.id === resultado.reserva.id)] = resultado.reserva;
         return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
       }
@@ -56,4 +56,13 @@ async function lerJson(req) {
   let texto = '';
   for await (const parte of req) texto += parte;
   return texto ? JSON.parse(texto) : {};
+}
+
+// Id com % malformado (ex.: %E0) não pode cair no catch do JSON: vai cru para a regra, que devolve 404 (CA-4 da SPEC-002).
+function decodificar(trecho) {
+  try {
+    return decodeURIComponent(trecho);
+  } catch {
+    return trecho;
+  }
 }
