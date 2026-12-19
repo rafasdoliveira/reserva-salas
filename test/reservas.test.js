@@ -383,3 +383,25 @@ test('CA-2 (SPEC-004): lab-1 ocupado em 15/12 das 15h às 17h devolve 409 citand
   assert.equal(r.reservas, undefined);
   assert.deepEqual(existentes, copia);
 });
+
+test('CA-4 (SPEC-004), borda 2: primeira ocorrência antes de agora (07h de 01/12) devolve 400 com "passado" e nada é criado', () => {
+  const r = criarSerieSemanal([], serie({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T09:00:00-03:00' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /passado/);
+  assert.equal(r.reservas, undefined);
+});
+
+test('CA-5 (SPEC-004): reserva cancelada no lab-1 em 15/12 das 14h às 16h não bloqueia; a série de 4 semanas devolve 201 com 4', () => {
+  const cancelada = [{ id: 1, sala: 'lab-1', inicio: '2026-12-15T17:00:00.000Z', fim: '2026-12-15T19:00:00.000Z', responsavel: 'prof.bruno', situacao: 'cancelada' }];
+  const r = criarSerieSemanal(cancelada, serie(), AGORA);
+  assert.equal(r.status, 201);
+  assert.equal(r.reservas.length, 4);
+  assert.equal(r.reservas[2].inicio, '2026-12-15T17:00:00.000Z');
+});
+
+test('borda 5 (SPEC-004): ocorrência de 14h às 18h01 passa de 4 horas e devolve 400 citando "4 horas", como na SPEC-001', () => {
+  const r = criarSerieSemanal([], serie({ fim: '2026-12-01T18:01:00-03:00' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /4 horas/);
+  assert.equal(r.reservas, undefined);
+});
