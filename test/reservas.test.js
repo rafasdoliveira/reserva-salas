@@ -418,3 +418,9 @@ test('SPEC-004 (Riscos, Mensagens): sem inicio ou com data inválida, o 400 da 1
     assert.match(r.erro, mensagem);
   }
 });
+
+test('borda 4 (SPEC-004): o sistema não conhece feriados; série de sextas que passa por 25/12 é criada inteira', () => {
+  const r = criarSerieSemanal([], serie({ inicio: '2026-12-18T14:00:00-03:00', fim: '2026-12-18T16:00:00-03:00', semanas: 3 }), AGORA);
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.reservas.map((x) => x.inicio), ['2026-12-18T17:00:00.000Z', '2026-12-25T17:00:00.000Z', '2027-01-01T17:00:00.000Z']);
+});
