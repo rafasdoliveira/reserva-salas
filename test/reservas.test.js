@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, cancelarReserva, listarReservas, agendaDoDia } from '../src/reservas.js';
+import { criarReserva, cancelarReserva, listarReservas, agendaDoDia, criarSerieSemanal } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -330,4 +330,97 @@ test('CA-8 (SPEC-002): a comparação é exata, Secretaria não é secretaria (4
   const r = cancelarReserva(daAna(), '1', { responsavel: 'Secretaria' }, AGORA);
   assert.equal(r.status, 403);
   assert.match(r.erro, /prof\.ana/);
+});
+
+// ---------- SPEC-004 · Reserva semanal ----------
+// Lab-1 às terças das 14h às 16h, a partir de 01/12/2026 (AGORA é 01/12 às 08h).
+const serie = (extra = {}) => pedido({ semanas: 4, ...extra });
+
+test('CA-3 (SPEC-004): semanas 0, 21, 2.5, "4" (texto) ou ausente devolve 400 com "1 a 20 semanas"', () => {
+  for (const semanas of [0, 21, 2.5, '4', undefined]) {
+    const r = criarSerieSemanal([], serie({ semanas }), AGORA);
+    assert.equal(r.status, 400, `semanas: ${JSON.stringify(semanas)}`);
+    assert.match(r.erro, /1 a 20 semanas/);
+  }
+});
+
+test('CA-3 (SPEC-004): semanas é validado antes dos outros erros (semanas 0 e sem sala ainda cita "1 a 20 semanas")', () => {
+  const r = criarSerieSemanal([], serie({ semanas: 0, sala: '' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /1 a 20 semanas/);
+});
+
+test('CA-3 (SPEC-004), borda 1: exatamente 20 semanas é aceito (201), o limite é "mais de 20"', () => {
+  const r = criarSerieSemanal([], serie({ semanas: 20 }), AGORA);
+  assert.equal(r.status, 201);
+});
+
+test('CA-1 (SPEC-004): lab-1 livre, 4 semanas desde 01/12 devolve 201 com 01, 08, 15 e 22/12, ativas e com o mesmo serie', () => {
+  // Dado: uma reserva de outra sala já existe (ids continuam dela) e o array recebido não pode mudar.
+  const existentes = [{ id: 1, sala: 'lab-2', inicio: '2026-12-01T17:00:00.000Z', fim: '2026-12-01T19:00:00.000Z', responsavel: 'prof.bruno', situacao: 'ativa' }];
+  const copia = structuredClone(existentes);
+  // Quando
+  const r = criarSerieSemanal(existentes, serie(), AGORA);
+  // Então: 14h–16h (-03:00) é 17h–19h em Z, toda terça; ids seguintes (2 a 5); serie é o id da 1ª.
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.reservas, ['01', '08', '15', '22'].map((dia, i) => ({
+    id: i + 2, sala: 'lab-1', inicio: `2026-12-${dia}T17:00:00.000Z`, fim: `2026-12-${dia}T19:00:00.000Z`,
+    responsavel: 'prof.ana', situacao: 'ativa', serie: 2,
+  })));
+  assert.equal(r.serie, 2);
+  assert.deepEqual(existentes, copia);
+});
+
+test('CA-2 (SPEC-004): lab-1 ocupado em 15/12 das 15h às 17h devolve 409 citando 15/12/2026 e nenhuma reserva é criada', () => {
+  // Dado: 15h–17h (-03:00) de 15/12 é 18h–20h em Z; sobrepõe só a 3ª semana.
+  const existentes = [{ id: 1, sala: 'lab-1', inicio: '2026-12-15T18:00:00.000Z', fim: '2026-12-15T20:00:00.000Z', responsavel: 'prof.bruno', situacao: 'ativa' }];
+  const copia = structuredClone(existentes);
+  // Quando
+  const r = criarSerieSemanal(existentes, serie(), AGORA);
+  // Então: tudo ou nada, e a mensagem diz qual semana conflitou (e o horário ocupado, como na SPEC-001).
+  assert.equal(r.status, 409);
+  assert.match(r.erro, /^Em 15\/12\/2026, a sala lab-1 já está reservada das 15:00 às 17:00/);
+  assert.equal(r.reservas, undefined);
+  assert.deepEqual(existentes, copia);
+});
+
+test('CA-4 (SPEC-004), borda 2: primeira ocorrência antes de agora (07h de 01/12) devolve 400 com "passado" e nada é criado', () => {
+  const r = criarSerieSemanal([], serie({ inicio: '2026-12-01T07:00:00-03:00', fim: '2026-12-01T09:00:00-03:00' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /passado/);
+  assert.equal(r.reservas, undefined);
+});
+
+test('CA-5 (SPEC-004): reserva cancelada no lab-1 em 15/12 das 14h às 16h não bloqueia; a série de 4 semanas devolve 201 com 4', () => {
+  const cancelada = [{ id: 1, sala: 'lab-1', inicio: '2026-12-15T17:00:00.000Z', fim: '2026-12-15T19:00:00.000Z', responsavel: 'prof.bruno', situacao: 'cancelada' }];
+  const r = criarSerieSemanal(cancelada, serie(), AGORA);
+  assert.equal(r.status, 201);
+  assert.equal(r.reservas.length, 4);
+  assert.equal(r.reservas[2].inicio, '2026-12-15T17:00:00.000Z');
+});
+
+test('borda 5 (SPEC-004): ocorrência de 14h às 18h01 passa de 4 horas e devolve 400 citando "4 horas", como na SPEC-001', () => {
+  const r = criarSerieSemanal([], serie({ fim: '2026-12-01T18:01:00-03:00' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /4 horas/);
+  assert.equal(r.reservas, undefined);
+});
+
+test('SPEC-004 (Riscos, Mensagens): sem inicio ou com data inválida, o 400 da 1ª ocorrência passa como vem de criarReserva', () => {
+  const casos = [
+    [serie({ inicio: undefined }), /Campos obrigatórios: inicio/],
+    [serie({ fim: 'amanhã' }), /Datas inválidas/],
+  ];
+  for (const [p, mensagem] of casos) {
+    let r;
+    assert.doesNotThrow(() => { r = criarSerieSemanal([], p, AGORA); });
+    assert.equal(r.status, 400);
+    assert.match(r.erro, mensagem);
+  }
+});
+
+test('borda 4 (SPEC-004): o sistema não conhece feriados; série de sextas que passa por 25/12 é criada inteira', () => {
+  const r = criarSerieSemanal([], serie({ inicio: '2026-12-18T14:00:00-03:00', fim: '2026-12-18T16:00:00-03:00', semanas: 3 }), AGORA);
+  assert.equal(r.status, 201);
+  assert.deepEqual(r.reservas.map((x) => x.inicio), ['2026-12-18T17:00:00.000Z', '2026-12-25T17:00:00.000Z', '2027-01-01T17:00:00.000Z']);
 });

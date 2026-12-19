@@ -1,6 +1,6 @@
 # SPEC-004 · Reservar a mesma sala toda semana
 
-- **Situação:** rascunho (desafio médio da aula 2) · sem código nesta entrega
+- **Situação:** implementada (desafio final da aula 5, branch `feat/spec-004-reserva-semanal`, CA-1 a CA-5 com teste, CA-1 e CA-2 também pela API) · decisões tomadas pelo agente, por delegação expressa do aluno em 18/12/2026 ("tome as decisões")
 - **Dono:** coordenação do curso
 
 ## Problema
@@ -38,5 +38,12 @@ editar o horário da série, recorrência diferente de semanal (quinzenal, mensa
 série sem data de fim, reserva parcial que pula as semanas em conflito, horário de verão.
 
 ## Riscos e perguntas
-- Tudo ou nada (CA-2): adotado pelo agente, por delegação; aberto para a coordenação. É o melhor para o professor, ou ele prefere criar o que der e ver a lista do que conflitou?
-- Quem decide o limite de 20 semanas: a coordenação ou cada curso? (Aberta; não bloqueia, porque a SPEC não será implementada agora.)
+Decididas em 18/12/2026 (agente, por delegação expressa do aluno):
+- **Tudo ou nada (CA-2): mantido.** Criar só parte da série deixaria o professor com um semestre furado sem perceber; com o 409 citando a data, ele escolhe outro horário ou outra sala e pede de novo.
+- **Limite de 20 semanas: é da coordenação** (dona desta SPEC), igual para todos os cursos. Um semestre tem cerca de 18 semanas; 20 dá folga sem permitir série sem fim.
+- **`serie`:** o id da primeira reserva da série. Não precisa de contador novo e já identifica a série em `GET /reservas`.
+- **Ids:** cada ocorrência recebe o id seguinte (`reservas.length + 1`, `+ 2`, …), como se fossem criadas uma a uma.
+- **Rota:** `POST /reservas/semanal`; a regra é uma função pura `criarSerieSemanal` em `src/reservas.js`, que reaproveita `criarReserva` para cada ocorrência (as regras da SPEC-001 valem sem cópia).
+- **Ordem:** `semanas` é validado antes de tudo; pedido com `semanas: 0` e outro erro recebe "1 a 20 semanas".
+- **Mensagens:** os 400/404 da 1ª ocorrência (campos, sala, datas, 4 h, passado) passam como vêm de `criarReserva`; só o 409 ganha
+  o prefixo "Em 15/12/2026, " (data no fuso -03:00), para dizer qual semana conflitou.
