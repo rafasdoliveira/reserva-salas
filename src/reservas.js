@@ -5,6 +5,7 @@ import { SALAS, salaExiste } from './salas.js';
 
 const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
 const DURACAO_MAXIMA_MS = 4 * 60 * 60 * 1000;
+const SEMANAS_MAXIMAS = 20; // SPEC-004: limite da coordenação.
 
 // Hora no fuso da faculdade, para as mensagens (skill mensagem-de-erro): "14:00", nunca ISO com Z.
 const hora = (iso) =>
@@ -155,4 +156,20 @@ export function agendaDoDia(reservas, data) {
       .sort((a, b) => new Date(a.inicio) - new Date(b.inicio) || a.id - b.id),
   }));
   return { status: 200, agenda };
+}
+
+/**
+ * Reserva semanal (SPEC-004): a mesma sala e horário por `semanas` semanas, tudo ou nada. Função pura; não altera o array.
+ * @param {Array} reservas  reservas que já existem
+ * @param {object} pedido   { sala, inicio, fim, responsavel, semanas }, inicio e fim da 1ª ocorrência em ISO 8601
+ * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
+ */
+export function criarSerieSemanal(reservas, pedido, agora = new Date()) {
+  // CA-3 (SPEC-004): validado antes de tudo; inteiro de verdade ("4" texto e 2.5 não servem). O limite é "mais de 20", por isso > e não >=.
+  const semanas = pedido?.semanas;
+  if (!Number.isInteger(semanas) || semanas < 1 || semanas > SEMANAS_MAXIMAS) {
+    const oQue = semanas === undefined ? 'Faltou o campo semanas.' : `O valor ${JSON.stringify(semanas)} não serve para semanas.`;
+    return { status: 400, erro: `${oQue} A série vai de 1 a 20 semanas: informe um número inteiro, ex.: "semanas": 16.` };
+  }
+  return { status: 201, serie: null, reservas: [] };
 }

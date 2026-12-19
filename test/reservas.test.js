@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva, cancelarReserva, listarReservas, agendaDoDia } from '../src/reservas.js';
+import { criarReserva, cancelarReserva, listarReservas, agendaDoDia, criarSerieSemanal } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -330,4 +330,27 @@ test('CA-8 (SPEC-002): a comparação é exata, Secretaria não é secretaria (4
   const r = cancelarReserva(daAna(), '1', { responsavel: 'Secretaria' }, AGORA);
   assert.equal(r.status, 403);
   assert.match(r.erro, /prof\.ana/);
+});
+
+// ---------- SPEC-004 · Reserva semanal ----------
+// Lab-1 às terças das 14h às 16h, a partir de 01/12/2026 (AGORA é 01/12 às 08h).
+const serie = (extra = {}) => pedido({ semanas: 4, ...extra });
+
+test('CA-3 (SPEC-004): semanas 0, 21, 2.5, "4" (texto) ou ausente devolve 400 com "1 a 20 semanas"', () => {
+  for (const semanas of [0, 21, 2.5, '4', undefined]) {
+    const r = criarSerieSemanal([], serie({ semanas }), AGORA);
+    assert.equal(r.status, 400, `semanas: ${JSON.stringify(semanas)}`);
+    assert.match(r.erro, /1 a 20 semanas/);
+  }
+});
+
+test('CA-3 (SPEC-004): semanas é validado antes dos outros erros (semanas 0 e sem sala ainda cita "1 a 20 semanas")', () => {
+  const r = criarSerieSemanal([], serie({ semanas: 0, sala: '' }), AGORA);
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /1 a 20 semanas/);
+});
+
+test('CA-3 (SPEC-004), borda 1: exatamente 20 semanas é aceito (201), o limite é "mais de 20"', () => {
+  const r = criarSerieSemanal([], serie({ semanas: 20 }), AGORA);
+  assert.equal(r.status, 201);
 });
