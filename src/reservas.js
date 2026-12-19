@@ -183,7 +183,8 @@ export function criarSerieSemanal(reservas, pedido, agora = new Date()) {
   const criadas = [];
   for (let i = 0; i < semanas; i++) {
     const desloca = (data) => new Date(data.getTime() + i * SEMANA_MS).toISOString();
-    const ocorrencia = { ...pedido, inicio: desloca(inicio), fim: desloca(fim) };
+    // A 1ª ocorrência vai como veio: datas ausentes ou inválidas recebem o 400 de criarReserva (toISOString lançaria).
+    const ocorrencia = i === 0 ? pedido : { ...pedido, inicio: desloca(inicio), fim: desloca(fim) };
     const r = criarReserva([...reservas, ...criadas], ocorrencia, agora);
     // CA-2 (SPEC-004): tudo ou nada; o 1º erro volta e nada é criado. Só o 409 ganha a data, para dizer qual semana
     // conflitou; os 400/404 (campos, sala, datas, 4 h, passado) passam como vêm, porque valem para a série toda.

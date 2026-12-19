@@ -405,3 +405,16 @@ test('borda 5 (SPEC-004): ocorrência de 14h às 18h01 passa de 4 horas e devolv
   assert.match(r.erro, /4 horas/);
   assert.equal(r.reservas, undefined);
 });
+
+test('SPEC-004 (Riscos, Mensagens): sem inicio ou com data inválida, o 400 da 1ª ocorrência passa como vem de criarReserva', () => {
+  const casos = [
+    [serie({ inicio: undefined }), /Campos obrigatórios: inicio/],
+    [serie({ fim: 'amanhã' }), /Datas inválidas/],
+  ];
+  for (const [p, mensagem] of casos) {
+    let r;
+    assert.doesNotThrow(() => { r = criarSerieSemanal([], p, AGORA); });
+    assert.equal(r.status, 400);
+    assert.match(r.erro, mensagem);
+  }
+});
