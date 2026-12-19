@@ -1,6 +1,6 @@
 # SPEC-004 · Reservar a mesma sala toda semana
 
-- **Situação:** aprovada · implementação no desafio final da aula 5 · decisões tomadas pelo agente, por delegação expressa do aluno em 18/12/2026 ("tome as decisões")
+- **Situação:** implementada (desafio final da aula 5, branch `feat/spec-004-reserva-semanal`, CA-1 a CA-5 com teste, CA-1 e CA-2 também pela API) · decisões tomadas pelo agente, por delegação expressa do aluno em 18/12/2026 ("tome as decisões")
 - **Dono:** coordenação do curso
 
 ## Problema
