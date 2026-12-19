@@ -44,3 +44,6 @@ Decididas em 18/12/2026 (agente, por delegação expressa do aluno):
 - **`serie`:** o id da primeira reserva da série. Não precisa de contador novo e já identifica a série em `GET /reservas`.
 - **Ids:** cada ocorrência recebe o id seguinte (`reservas.length + 1`, `+ 2`, …), como se fossem criadas uma a uma.
 - **Rota:** `POST /reservas/semanal`; a regra é uma função pura `criarSerieSemanal` em `src/reservas.js`, que reaproveita `criarReserva` para cada ocorrência (as regras da SPEC-001 valem sem cópia).
+- **Ordem:** `semanas` é validado antes de tudo; pedido com `semanas: 0` e outro erro recebe "1 a 20 semanas".
+- **Mensagens:** os 400/404 da 1ª ocorrência (campos, sala, datas, 4 h, passado) passam como vêm de `criarReserva`; só o 409 ganha
+  o prefixo "Em 15/12/2026, " (data no fuso -03:00), para dizer qual semana conflitou.
