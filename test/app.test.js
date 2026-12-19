@@ -129,3 +129,30 @@ test('CA-8 (SPEC-002): HTTP, a secretaria cancela a reserva de prof.ana e GET /r
   const lista = await (await fetch(`${base}/reservas`)).json();
   assert.equal(lista.find((r) => r.id === id)?.situacao, 'cancelada');
 });
+
+// ---------- SPEC-004 · Reserva semanal (ponta a ponta) ----------
+// O servidor é compartilhado: auditório às terças desde 05/01/2027 e lab-1 em janeiro de 2027 são só destes testes.
+test('CA-1 (SPEC-004): HTTP, POST /reservas/semanal de 4 semanas devolve 201 com { serie, reservas } e GET /reservas mostra as 4', async () => {
+  const resp = await enviar('/reservas/semanal', {
+    sala: 'auditorio', inicio: '2027-01-05T14:00:00-03:00', fim: '2027-01-05T16:00:00-03:00', responsavel: 'prof.carla', semanas: 4,
+  });
+  assert.equal(resp.status, 201);
+  const corpo = await resp.json();
+  assert.deepEqual(corpo.reservas.map((r) => r.inicio), ['05', '12', '19', '26'].map((dia) => `2027-01-${dia}T17:00:00.000Z`));
+  assert.equal(corpo.serie, corpo.reservas[0].id);
+  assert.ok(corpo.reservas.every((r) => r.serie === corpo.serie && r.situacao === 'ativa'));
+  const lista = await (await fetch(`${base}/reservas`)).json();
+  assert.deepEqual(lista.filter((r) => r.serie === corpo.serie), corpo.reservas);
+});
+
+test('CA-2 (SPEC-004): HTTP, lab-1 ocupado em 19/01/2027 devolve 409 citando 19/01/2027 e GET /reservas não muda', async () => {
+  const ocupa = await enviar('/reservas', { sala: 'lab-1', inicio: '2027-01-19T15:00:00-03:00', fim: '2027-01-19T17:00:00-03:00', responsavel: 'prof.bruno' });
+  assert.equal(ocupa.status, 201);
+  const antes = await (await fetch(`${base}/reservas`)).json();
+  const resp = await enviar('/reservas/semanal', {
+    sala: 'lab-1', inicio: '2027-01-05T14:00:00-03:00', fim: '2027-01-05T16:00:00-03:00', responsavel: 'prof.ana', semanas: 4,
+  });
+  assert.equal(resp.status, 409);
+  assert.match((await resp.json()).erro, /19\/01\/2027/);
+  assert.deepEqual(await (await fetch(`${base}/reservas`)).json(), antes);
+});
